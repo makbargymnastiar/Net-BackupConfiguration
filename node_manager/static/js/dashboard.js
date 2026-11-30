@@ -2471,10 +2471,18 @@ function renderSplitDiff(lines) {
   });
 
   (lines || []).forEach((line, index) => {
+    const hasOldLine =
+      line.old_line != null ||
+      (typeof line.old_content === "string" && line.old_content.length > 0);
+    const hasNewLine =
+      line.new_line != null ||
+      (typeof line.new_content === "string" && line.new_content.length > 0);
     let kind = "same";
-    if (line.type === "insert") kind = "added";
-    else if (line.type === "delete") kind = "removed";
-    else if (line.type === "modified") kind = "modified";
+    if (hasOldLine && !hasNewLine) kind = "removed";
+    else if (!hasOldLine && hasNewLine) kind = "added";
+    else if (hasOldLine && hasNewLine && line.type === "modified") {
+      kind = "modified";
+    }
     if (kind !== "same") {
       diffJumpTargets[kind].push({ start: index, end: index + 1 });
     }
@@ -2483,14 +2491,14 @@ function renderSplitDiff(lines) {
       line.old_line,
       line.old_content,
       kind,
-      line.old_line == null,
+      !hasOldLine,
       index,
     );
     newHtml += renderDiffLine(
       line.new_line,
       line.new_content,
       kind,
-      line.new_line == null,
+      !hasNewLine,
       index,
     );
   });
