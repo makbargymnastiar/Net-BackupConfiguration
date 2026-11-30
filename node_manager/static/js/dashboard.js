@@ -2402,8 +2402,9 @@ const diffSummaryCounts = { added: 0, removed: 0, modified: 0 };
 let diffActiveTarget = null;
 
 function renderDiffLine(lineNumber, content, kind, isSpacer, index) {
-  const cellClass = isSpacer ? "diff-line-cell diff-spacer" : `diff-line-cell diff-cell-${kind}`;
-  return `<div class="diff-line-row" data-diff-kind="${kind}" data-diff-index="${index}">
+  const rowKind = isSpacer ? "spacer" : kind;
+  const cellClass = `diff-line-cell diff-cell-${rowKind}`;
+  return `<div class="diff-line-row" data-diff-kind="${rowKind}" data-diff-index="${index}">
     <span class="diff-line-number">${lineNumber || ""}</span>
     <span class="${cellClass}">${isSpacer ? "" : escapeHtml(content || "")}</span>
   </div>`;
@@ -2522,10 +2523,10 @@ function jumpToDiffTarget(kind) {
   const targetElements = [
     kind === "added"
       ? targetRows[0]
-      : targetRows[0].querySelector(".diff-line-cell:not(.diff-spacer)"),
+      : targetRows[0].querySelector(".diff-line-cell:not(.diff-cell-spacer)"),
     kind === "removed"
       ? targetRows[1]
-      : targetRows[1].querySelector(".diff-line-cell:not(.diff-spacer)"),
+      : targetRows[1].querySelector(".diff-line-cell:not(.diff-cell-spacer)"),
   ];
   if (targetElements.some((element) => !element)) return;
   const targetPositions = scrollContainers.map((container, index) => {
@@ -2540,10 +2541,10 @@ function jumpToDiffTarget(kind) {
 
   clearDiffJumpCells();
   const oldCell = oldPane.querySelector(
-    `.diff-line-row[data-diff-index="${targetIndex}"] .diff-line-cell:not(.diff-spacer)`,
+    `.diff-line-row[data-diff-index="${targetIndex}"] .diff-line-cell:not(.diff-cell-spacer)`,
   );
   const newCell = newPane.querySelector(
-    `.diff-line-row[data-diff-index="${targetIndex}"] .diff-line-cell:not(.diff-spacer)`,
+    `.diff-line-row[data-diff-index="${targetIndex}"] .diff-line-cell:not(.diff-cell-spacer)`,
   );
   if (kind !== "added" && oldCell) {
     oldCell.classList.add(`diff-jump-active-${kind}`, "diff-jump-active-cell");

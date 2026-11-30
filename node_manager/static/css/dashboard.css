@@ -1296,18 +1296,45 @@ button.diff-stat:hover {
 
 .diff-cell-added {
     background: #dcfce7;
+    border-left-color: #22c55e;
 }
 
 .diff-cell-removed {
     background: #fee2e2;
+    border-left-color: #ef4444;
 }
 
 .diff-cell-modified {
     background: #fef9c3;
+    border-left-color: #eab308;
 }
 
-.diff-spacer {
+.diff-cell-spacer {
     background: #f1f3f5;
+}
+
+.diff-line-row[data-diff-kind="added"] .diff-line-number {
+    color: #166534;
+    background: #f0fdf4;
+    border-right-color: #bbf7d0;
+}
+
+.diff-line-row[data-diff-kind="removed"] .diff-line-number {
+    color: #991b1b;
+    background: #fef2f2;
+    border-right-color: #fecaca;
+}
+
+.diff-line-row[data-diff-kind="modified"] .diff-line-number {
+    color: #854d0e;
+    background: #fffbeb;
+    border-right-color: #fde68a;
+}
+
+.diff-line-row[data-diff-kind="spacer"] .diff-line-number {
+    color: #a1a1aa;
+    background: #f1f3f5;
+    border-right-color: #e5e7eb;
 }
 
 .diff-line-cell.diff-jump-active-added {
