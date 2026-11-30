@@ -481,16 +481,13 @@ def _result_from_latest_backup_status(
     node_name,
     previous_end,
     previous_status="",
-    accept_unchanged_success=False,
 ):
     """Reconcile the latest Oxidized result without trusting config fetches."""
     status_data = get_oxidized_node_status(node_name, timeout=5)
     completed_at = _parse_backup_time(_backup_end_time(status_data))
     status = _backup_last_status(status_data)
     is_new_completion = completed_at is not None and completed_at != previous_end
-    if completed_at and status in {"success", "successful"} and (
-        is_new_completion or accept_unchanged_success
-    ):
+    if completed_at and status in {"success", "successful"} and is_new_completion:
         return {
             "success": True,
             "status": "success",
@@ -498,10 +495,7 @@ def _result_from_latest_backup_status(
         }
     is_new_failure = (
         _is_backup_failure_status(status)
-        and (
-            is_new_completion
-            or (completed_at is None and status != previous_status)
-        )
+        and (is_new_completion or status != previous_status)
     )
     if is_new_failure:
         connection_failure = is_oxidized_connection_failure_status(status)
@@ -539,18 +533,29 @@ def trigger_oxidized_backup(node_name):
         previous_end = _parse_backup_time(_backup_end_time(previous_status))
         previous_status_value = _backup_last_status(previous_status)
 
+        def request_error_result(failure_type, error):
+            latest_result = _result_from_latest_backup_status(
+                node_name, previous_end, previous_status_value
+            )
+            if latest_result is not None:
+                return latest_result
+            return {
+                "success": False,
+                "status": "failed",
+                "failure_type": failure_type,
+                "error": error,
+            }
+
         response = requests.get(
             f"{OXIDIZED_API_URL}/node/next/{quote(str(node_name), safe='')}.json",
             headers=_get_headers(),
             timeout=30
         )
         if response.status_code != 200:
-            return {
-                "success": False,
-                "status": "failed",
-                "failure_type": "oxidized_error",
-                "error": f"Oxidized backup request returned HTTP {response.status_code}",
-            }
+            return request_error_result(
+                "oxidized_error",
+                f"Oxidized backup request returned HTTP {response.status_code}",
+            )
         try:
             result = response.json()
         except ValueError:
@@ -569,12 +574,9 @@ def trigger_oxidized_backup(node_name):
                     if is_oxidized_connection_failure_status(error_text)
                     else "oxidized_error"
                 )
-                return {
-                    "success": False,
-                    "status": "failed",
-                    "failure_type": failure_type,
-                    "error": "Oxidized rejected the backup request",
-                }
+                return request_error_result(
+                    failure_type, "Oxidized rejected the backup request"
+                )
             if result.get("success") is False or result.get("ok") is False:
                 error_text = " ".join(
                     str(result.get(key) or "")
@@ -585,12 +587,9 @@ def trigger_oxidized_backup(node_name):
                     if is_oxidized_connection_failure_status(error_text)
                     else "oxidized_error"
                 )
-                return {
-                    "success": False,
-                    "status": "failed",
-                    "failure_type": failure_type,
-                    "error": "Oxidized rejected the backup request",
-                }
+                return request_error_result(
+                    failure_type, "Oxidized rejected the backup request"
+                )
             message = result.get("message")
             if message and _is_oxidized_error_message(str(message)):
                 failure_type = (
@@ -598,24 +597,20 @@ def trigger_oxidized_backup(node_name):
                     if is_oxidized_connection_failure_status(message)
                     else "oxidized_error"
                 )
-                return {
-                    "success": False,
-                    "status": "failed",
-                    "failure_type": failure_type,
-                    "error": "Oxidized returned an error for the backup request",
-                }
+                return request_error_result(
+                    failure_type,
+                    "Oxidized returned an error for the backup request",
+                )
         elif isinstance(result, str) and _is_oxidized_error_message(result):
             failure_type = (
                 "connection_failure"
                 if is_oxidized_connection_failure_status(result)
                 else "oxidized_error"
             )
-            return {
-                "success": False,
-                "status": "failed",
-                "failure_type": failure_type,
-                "error": "Oxidized returned an error for the backup request",
-            }
+            return request_error_result(
+                failure_type,
+                "Oxidized returned an error for the backup request",
+            )
 
         deadline = time.monotonic() + (
             BACKUP_COMPLETION_POLL_ATTEMPTS
@@ -653,8 +648,7 @@ def trigger_oxidized_backup(node_name):
                         "last_backup": current_end.isoformat(timespec="seconds"),
                     }
             elif (
-                current_end is None
-                and _is_backup_failure_status(last_status)
+                _is_backup_failure_status(last_status)
                 and last_status != previous_status_value
             ):
                 connection_failure = is_oxidized_connection_failure_status(
@@ -670,7 +664,7 @@ def trigger_oxidized_backup(node_name):
                     ),
                     "error": f"Oxidized backup finished with status: {last_status}",
                 }
-                if current_end:
+                if current_end and current_end != previous_end:
                     result["last_backup"] = current_end.isoformat(
                         timespec="seconds"
                     )
@@ -686,7 +680,6 @@ def trigger_oxidized_backup(node_name):
             node_name,
             previous_end,
             previous_status_value,
-            accept_unchanged_success=True,
         )
         if final_result is not None:
             return final_result
@@ -712,7 +705,6 @@ def trigger_oxidized_backup(node_name):
             node_name,
             previous_end,
             previous_status_value,
-            accept_unchanged_success=True,
         )
         if latest_result is not None:
             return latest_result
@@ -729,7 +721,6 @@ def trigger_oxidized_backup(node_name):
             node_name,
             previous_end,
             previous_status_value,
-            accept_unchanged_success=True,
         )
         if latest_result is not None:
             return latest_result

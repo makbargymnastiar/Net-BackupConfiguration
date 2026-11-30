@@ -199,7 +199,7 @@ def test_manual_backup_reports_no_connection_transition_without_timestamp(monkey
     assert "no_connection" in result["error"]
 
 
-def test_manual_backup_waits_for_new_end_before_using_failure_status(monkeypatch):
+def test_manual_backup_detects_no_connection_status_transition(monkeypatch):
     class OxidizedResponse:
         status_code = 200
 
@@ -211,7 +211,6 @@ def test_manual_backup_waits_for_new_end_before_using_failure_status(monkeypatch
         [
             {"stats": {"last": {"end": "2026-01-01T00:00:00Z", "status": "success"}}},
             {"stats": {"last": {"end": "2026-01-01T00:00:00Z", "status": "no_connection"}}},
-            {"stats": {"last": {"end": "2026-01-01T00:00:01Z", "status": "no_connection"}}},
         ]
     )
     monkeypatch.setattr(
@@ -231,11 +230,12 @@ def test_manual_backup_waits_for_new_end_before_using_failure_status(monkeypatch
 
     assert result["success"] is False
     assert result["status"] == "failed"
-    assert result["last_backup"] == "2026-01-01T00:00:01+00:00"
+    assert result["failure_type"] == "connection_failure"
+    assert "last_backup" not in result
     assert "no_connection" in result["error"]
 
 
-def test_manual_backup_timeout_returns_snapshot_time_for_consistency(monkeypatch):
+def test_manual_backup_timeout_keeps_last_completion_and_reports_pending(monkeypatch):
     class OxidizedResponse:
         status_code = 200
 
@@ -246,9 +246,9 @@ def test_manual_backup_timeout_returns_snapshot_time_for_consistency(monkeypatch
     statuses = iter(
         [
             {"stats": {"last": {"end": "2026-01-01T00:00:00Z", "status": "success"}}},
-            {"stats": {"last": {"end": "2026-01-01T00:00:00Z", "status": "no_connection"}}},
-            {"stats": {"last": {"end": "2026-01-01T00:00:00Z", "status": "no_connection"}}},
-            {"stats": {"last": {"end": "2026-01-01T00:00:00Z", "status": "no_connection"}}},
+            {"status": "running", "stats": {"last": {"end": "2026-01-01T00:00:00Z", "status": "success"}}},
+            {"status": "running", "stats": {"last": {"end": "2026-01-01T00:00:00Z", "status": "success"}}},
+            {"status": "running", "stats": {"last": {"end": "2026-01-01T00:00:00Z", "status": "success"}}},
         ]
     )
     monkeypatch.setattr(
@@ -338,6 +338,77 @@ def test_manual_backup_final_status_success_wins_without_config_fetch(monkeypatc
     }
 
 
+def test_manual_backup_reconciles_success_after_non_200_trigger_response(monkeypatch):
+    class OxidizedResponse:
+        status_code = 500
+
+        @staticmethod
+        def json():
+            return {}
+
+    statuses = iter(
+        [
+            {"stats": {"last": {"end": "2026-01-01T00:00:00Z", "status": "success"}}},
+            {"stats": {"last": {"end": "2026-01-01T00:00:01Z", "status": "success"}}},
+        ]
+    )
+    monkeypatch.setattr(
+        oxidized_service.requests,
+        "get",
+        lambda *_args, **_kwargs: OxidizedResponse(),
+    )
+    monkeypatch.setattr(
+        oxidized_service,
+        "get_oxidized_node_status",
+        lambda _name, **_kwargs: next(statuses),
+    )
+
+    result = oxidized_service.trigger_oxidized_backup("edge-router")
+
+    assert result == {
+        "success": True,
+        "status": "success",
+        "last_backup": "2026-01-01T00:00:01+00:00",
+    }
+
+
+def test_manual_backup_timeout_does_not_accept_stale_success(monkeypatch):
+    class OxidizedResponse:
+        status_code = 200
+
+        @staticmethod
+        def json():
+            return {}
+
+    previous_success = {
+        "stats": {
+            "last": {
+                "end": "2026-01-01T00:00:00Z",
+                "status": "success",
+            }
+        }
+    }
+    statuses = iter([previous_success, previous_success, previous_success])
+    monkeypatch.setattr(
+        oxidized_service.requests,
+        "get",
+        lambda *_args, **_kwargs: OxidizedResponse(),
+    )
+    monkeypatch.setattr(
+        oxidized_service,
+        "get_oxidized_node_status",
+        lambda _name, **_kwargs: next(statuses),
+    )
+    monkeypatch.setattr(oxidized_service.time, "sleep", lambda *_args: None)
+    monkeypatch.setattr(oxidized_service, "BACKUP_COMPLETION_POLL_ATTEMPTS", 1)
+
+    result = oxidized_service.trigger_oxidized_backup("edge-router")
+
+    assert result["success"] is False
+    assert result["status"] == "pending"
+    assert result["failure_type"] == "polling_timeout"
+
+
 def test_backup_time_normalization_accepts_utc_and_epoch():
     from routes.oxidized_api import _normalize_backup_time, _normalize_epoch
 
@@ -397,6 +468,8 @@ def test_manual_poll_timeout_preserves_backup_time_without_failed_activity(
     saved_node = Node.get_by_name(node.name)
     entries = activity_log_service.read_entries(limit=10)
     assert response.status_code == 202
+    assert response.json["success"] is False
+    assert response.json["pending"] is True
     assert response.json["failure_type"] == "polling_timeout"
     assert response.json["status"] == "pending"
     assert saved_node.last_backup == "2026-11-19T10:00:00+00:00"

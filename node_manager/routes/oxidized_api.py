@@ -518,6 +518,7 @@ def oxidized_node_backup(node_name):
             return jsonify(
                 {
                     "success": False,
+                    "pending": True,
                     "status": node.last_status,
                     "last_backup": node.last_backup,
                     "failure_type": "polling_timeout",

@@ -927,15 +927,88 @@ function loadActivityLog() {
 // are written to the server file only when they reach SUCCESS/FAILED.
 function addPendingActivityLogEntry(hostname) {
   const id = `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const existingStatus = oxidizedStatus[hostname] || {};
   activityLogPending.unshift({
     id,
     status: "pending",
     hostname,
     ip: getNodeIp(hostname),
     timestamp: Date.now(),
+    baselineBackupTime: getBackupTimestampMs(existingStatus),
+    baselineStatus: getBackupStatusValue(existingStatus),
+    resolving: false,
   });
   renderActivityLog();
   return id;
+}
+
+function getBackupTimestampMs(status) {
+  const last =
+    (status && status.stats && status.stats.last) ||
+    (status && status.last) ||
+    {};
+  const value = last.end || (status && status.last_backup);
+  if (value === undefined || value === null || value === "") return 0;
+  if (typeof value === "number") {
+    return value < 1000000000000 ? value * 1000 : value;
+  }
+  const raw = String(value).trim();
+  if (/^\d+(?:\.\d+)?$/.test(raw)) {
+    const numeric = Number(raw);
+    return numeric < 1000000000000 ? numeric * 1000 : numeric;
+  }
+  const normalized = raw.endsWith(" UTC")
+    ? `${raw.slice(0, -4).trim().replace(" ", "T")}+00:00`
+    : raw;
+  const parsed = Date.parse(normalized);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+function getBackupStatusValue(status) {
+  if (!status) return "";
+  const last =
+    (status.stats && status.stats.last) ||
+    status.last ||
+    {};
+  return String(
+    status.status ||
+      status.last_status ||
+      last.status ||
+      (status.stats && status.stats.status) ||
+      "",
+  ).toLowerCase();
+}
+
+function reconcilePendingManualBackups(statuses) {
+  (activityLogPending || []).forEach((pending) => {
+    if (pending.resolving) return;
+    const status = statuses[pending.hostname];
+    if (!status) return;
+
+    const statusValue = getBackupStatusValue(status);
+    const completedAt = getBackupTimestampMs(status);
+    const isNewCompletion =
+      completedAt > (pending.baselineBackupTime || 0);
+    const isNewFailure =
+      ["failed", "error", "no_connection"].includes(statusValue) &&
+      (isNewCompletion || statusValue !== pending.baselineStatus);
+    const isSuccess =
+      ["success", "successful"].includes(statusValue) && isNewCompletion;
+    if (!isSuccess && !isNewFailure) return;
+
+    pending.resolving = true;
+    loadActivityLog().then(() => {
+      const index = activityLogPending.findIndex((entry) => entry.id === pending.id);
+      if (index !== -1) activityLogPending.splice(index, 1);
+      setTriggerStatus(pending.hostname, null);
+      renderActivityLog();
+      if (isSuccess) {
+        showInfoToast(`Backup completed (${pending.hostname})`);
+      } else {
+        showInfoToast(`Backup failed (${pending.hostname})`, true);
+      }
+    });
+  });
 }
 
 // Fetches the two most recent backups and their diff stats so a successful
@@ -1395,6 +1468,7 @@ function refreshOxidizedStatus(silent) {
       nodes.forEach((node) => {
         if (node && node.name) oxidizedStatus[node.name] = node;
       });
+      reconcilePendingManualBackups(oxidizedStatus);
       refreshNodes();
       finish();
     })
@@ -3404,6 +3478,21 @@ function doTriggerBackup(nodeName) {
     })
     .then(({ response, data }) => {
       const now = Date.now();
+      if (
+        response.status === 202 ||
+        data.pending ||
+        data.failure_type === "polling_timeout"
+      ) {
+        oxidizedStatus[nodeName] = Object.assign(
+          {},
+          oxidizedStatus[nodeName],
+          { status: "pending" },
+        );
+        setTriggerStatus(nodeName, "waiting");
+        showInfoToast(`Backup is queued (${nodeName})`);
+        refreshOxidizedStatus(true);
+        return;
+      }
       if (response.ok && data.success && data.status !== "failed") {
         // Only a successful backup updates Latest Backup.
         oxidizedStatus[nodeName] = Object.assign(
