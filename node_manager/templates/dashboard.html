@@ -13,6 +13,9 @@
     <div class="container">
       <div class="header">
         <div class="header-left">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg>
+          </span>
           <h1 id="title">Oxidized</h1>
           <p id="subtitle">
             Manage and monitor network device backup configurations in real-time
@@ -381,7 +384,7 @@
               <div class="toolbar-header-row">
                 <div class="flex-row-gap">
                   <button
-                    class="btn btn-success"
+                    class="btn"
                     onclick="refreshOxidizedStatus()"
                     id="btn-refresh"
                     title="Refresh device list and Oxidized status"
@@ -733,9 +736,9 @@
                   <thead class="sticky-header">
                     <tr>
                       <th class="col-w60">Enable</th>
-                      <th class="text-inverse">Model</th>
-                      <th class="text-inverse">Model Type</th>
-                      <th class="text-inverse">Model ID</th>
+                      <th>Model</th>
+                      <th>Model Type</th>
+                      <th>Model ID</th>
                     </tr>
                   </thead>
                   <tbody id="modelsList">

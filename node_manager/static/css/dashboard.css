@@ -3830,3 +3830,526 @@ textarea#cfg-yaml-editor {
   background: #fef2f2;
   border-color: rgba(239, 68, 68, 0.35);
 }
+
+/* =====================================================================
+   Design system (v2)
+   One consistent layer on top of the older rules above: a single primary
+   color for main actions, neutral secondary buttons, quiet destructive
+   buttons, light table headers and smaller page-title icons. Kept at the
+   end of the file so it wins over earlier, page-specific styles.
+   ===================================================================== */
+:root {
+  --ds-primary: #2563eb;
+  --ds-primary-hover: #1d4ed8;
+  --ds-primary-soft: #eff6ff;
+  --ds-border: #e2e8f0;
+  --ds-border-strong: #cbd5e1;
+  --ds-text: #0f172a;
+  --ds-text-2: #475569;
+  --ds-text-3: #94a3b8;
+  --ds-surface: #ffffff;
+  --ds-surface-2: #f8fafc;
+  --ds-danger: #dc2626;
+  --ds-danger-soft: #fef2f2;
+  --ds-focus: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+/* ---------- Header ---------- */
+.header {
+  padding: 12px 24px;
+  box-shadow: none;
+}
+.header-left {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  align-items: center;
+}
+.brand-mark {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2563eb, #1e3a8a);
+  color: #fff;
+}
+.brand-mark svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.header-left h1 {
+  font-size: 19px;
+  color: var(--ds-text);
+}
+.header-left p {
+  margin-top: 0;
+  font-size: 12px;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ds-border-strong);
+  border-radius: 8px;
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  justify-content: center;
+  white-space: nowrap;
+  box-sizing: border-box;
+  transition: background 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease, box-shadow 0.15s ease;
+}
+.btn:hover {
+  background: var(--ds-surface-2);
+  border-color: #94a3b8;
+  color: var(--ds-text);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  transform: none;
+}
+.btn:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus);
+}
+.btn:disabled,
+.btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn .icon {
+  width: 16px;
+  height: 16px;
+}
+/* Main action of a screen (Save, Add, Apply...). */
+.btn-success,
+.btn-primary {
+  background: var(--ds-primary);
+  border-color: var(--ds-primary);
+  color: #fff;
+}
+.btn-success:hover,
+.btn-primary:hover {
+  background: var(--ds-primary-hover);
+  border-color: var(--ds-primary-hover);
+  color: #fff;
+}
+/* Destructive actions stay quiet until hovered. */
+.btn-danger,
+.btn-danger-outline {
+  height: 36px;
+  background: var(--ds-surface);
+  border: 1px solid #fecaca;
+  color: var(--ds-danger);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+.btn-danger:hover,
+.btn-danger-outline:hover {
+  background: var(--ds-danger-soft);
+  border-color: #f87171;
+  color: #b91c1c;
+  box-shadow: none;
+  transform: none;
+}
+.btn-sm,
+.btn-xs,
+.btn-danger.btn-sm,
+.btn-danger.btn-xs {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  border-radius: 7px;
+}
+.btn-group {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.btn-row-primary {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border-color: var(--ds-primary);
+  background: var(--ds-primary);
+  font-size: 12.5px;
+}
+.btn-row-primary:hover {
+  background: var(--ds-primary-hover);
+  border-color: var(--ds-primary-hover);
+  box-shadow: none;
+  transform: none;
+}
+
+/* ---------- Inputs ---------- */
+.form-group input[type="text"],
+.form-group input[type="password"],
+.form-group input[type="email"],
+.form-group input[type="number"],
+.form-group select,
+.form-group textarea,
+.search-input,
+input[type="search"] {
+  border-color: var(--ds-border-strong);
+  border-radius: 8px;
+}
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus,
+.notif-message textarea:focus,
+.schedule-custom input:focus,
+.schedule-custom select:focus {
+  outline: none;
+  border-color: var(--ds-primary);
+  box-shadow: var(--ds-focus);
+}
+
+/* ---------- Page titles ---------- */
+.tab-header {
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.tab-header-icon {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: 10px;
+  background: var(--ds-primary-soft);
+  color: var(--ds-primary);
+  box-sizing: border-box;
+}
+.tab-header-title {
+  font-size: 18px;
+  color: var(--ds-text);
+}
+.tab-header .sublabel {
+  margin-top: 2px;
+  color: var(--ds-text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ---------- Tables ---------- */
+table {
+  border: 1px solid var(--ds-border);
+  border-radius: 10px;
+  box-shadow: none;
+}
+th {
+  background: var(--ds-surface-2);
+  color: var(--ds-text-2);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--ds-border);
+}
+.skeleton-table th,
+.sticky-header th {
+  background: var(--ds-surface-2) !important;
+  color: var(--ds-text-2) !important;
+}
+th,
+td {
+  padding: 11px 14px;
+}
+td {
+  font-size: 13.5px;
+}
+tbody tr:nth-child(even) {
+  background: transparent;
+}
+tbody tr:hover {
+  background: #f8fafc !important;
+}
+.model-id {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 12px;
+}
+
+/* ---------- Device groups ---------- */
+.group-section {
+  border-color: var(--ds-border);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.group-section-header {
+  padding: 12px 16px;
+  background: var(--ds-surface);
+}
+.group-section-title {
+  gap: 10px;
+  font-size: 15px;
+}
+.group-section-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--ds-primary-soft);
+  color: var(--ds-primary);
+}
+.group-section-icon .icon {
+  width: 16px;
+  height: 16px;
+}
+.group-section-name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.group-section-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  color: var(--ds-text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+.group-section-meta .group-section-count,
+.group-section-meta .group-section-desc {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  color: var(--ds-text-2);
+}
+.group-section-meta .group-section-desc::before {
+  content: "\00b7";
+  margin-right: 8px;
+  color: var(--ds-text-3);
+}
+.group-section table {
+  border: 0;
+  border-top: 1px solid var(--ds-border);
+  border-radius: 0;
+}
+.group-devices-table th {
+  background: var(--ds-surface-2);
+  color: var(--ds-text-2);
+}
+.group-devices-table .col-device {
+  width: 27%;
+}
+.group-devices-table .col-connection {
+  width: 14%;
+}
+.group-devices-table .col-status {
+  width: 19%;
+}
+.group-devices-table .col-latest {
+  width: 19%;
+}
+.group-devices-table .col-action {
+  width: 21%;
+}
+.device-name {
+  font-size: 14.5px;
+  font-weight: 650;
+}
+.device-ip {
+  font-size: 12.5px;
+}
+
+/* ---------- Cards & surfaces ---------- */
+.notif-card,
+.schedule-card,
+.schedule-stat,
+.notif-channel-tile {
+  border-color: var(--ds-border);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar-item.active,
+.sidebar-subitem.active {
+  font-weight: 600;
+}
+
+/* ---------- Responsive ---------- */
+/* Medium screens: keep the right panel (it holds the device actions and the
+   Activity Log) but make it narrower, instead of hiding it entirely. */
+@media (max-width: 1200px) {
+  .container {
+    grid-template-columns: 200px 1fr;
+  }
+  .sidebar {
+    width: 200px;
+  }
+}
+/* Laptops below 1200px and tablets: show the right panel (device actions +
+   Activity Log) under the main content instead of hiding it. */
+@media (max-width: 1200px) {
+  body {
+    overflow: auto;
+  }
+  .container {
+    height: auto;
+    min-height: 100vh;
+  }
+  .layout {
+    flex-direction: column;
+    height: auto;
+  }
+  .main-column,
+  .right-panel {
+    height: auto;
+  }
+  .content {
+    flex: none;
+    overflow-y: visible;
+  }
+  .right-panel {
+    display: flex;
+    width: 100%;
+    border-left: 0;
+    border-top: 1px solid var(--ds-border);
+    box-shadow: none;
+    overflow: visible;
+  }
+  /* The panel's sections size from flex-basis 0 in the side-by-side layout;
+     stacked, they must size to their content instead. */
+  .right-panel .right-panel-section,
+  .right-panel.right-panel-compact-action .right-panel-action,
+  .right-panel.right-panel-compact-action .right-panel-activity,
+  .right-panel.right-panel-device-active .right-panel-action,
+  .right-panel.right-panel-full-action .right-panel-action {
+    flex: 0 0 auto;
+    max-height: none;
+  }
+  .right-panel-activity .right-panel-section-body {
+    max-height: 420px;
+    overflow-y: auto;
+  }
+  .group-section {
+    overflow-x: auto;
+  }
+  .group-devices-table {
+    min-width: 680px;
+  }
+}
+/* Phones: the sidebar becomes a horizontal, scrollable menu bar. */
+@media (max-width: 768px) {
+  .container {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      "header"
+      "sidebar"
+      "layout";
+  }
+  .header {
+    padding: 10px 16px;
+  }
+  .header-left p {
+    display: none;
+  }
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+    grid-row: auto;
+  }
+  .sidebar {
+    width: auto;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 12px;
+    flex-wrap: nowrap;
+    border-right: 0;
+    border-bottom: 1px solid var(--ds-border);
+    overflow-x: auto;
+  }
+  .sidebar-menu,
+  .sidebar-nav-block,
+  .sidebar-item-group {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    height: auto;
+  }
+  .sidebar-section-label {
+    display: none;
+  }
+  .sidebar-item,
+  .sidebar-subitem {
+    width: auto;
+    white-space: nowrap;
+    padding: 8px 12px;
+  }
+  .sidebar-submenu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 50;
+    min-width: 220px;
+    padding: 6px;
+    border: 1px solid var(--ds-border);
+    border-radius: 10px;
+    background: var(--ds-surface);
+    box-shadow: var(--shadow-lg);
+  }
+  .sidebar-item-group {
+    position: relative;
+  }
+  .sidebar-submenu .sidebar-item-group,
+  .sidebar-submenu.nested {
+    position: static;
+    flex-direction: column;
+    align-items: stretch;
+    box-shadow: none;
+    border: 0;
+  }
+  .sidebar-user {
+    margin-left: auto;
+    border-top: 0;
+    padding: 0;
+  }
+  .content {
+    padding: 16px;
+  }
+  .tab-header {
+    align-items: flex-start;
+  }
+  .notif-channel-picker,
+  .schedule-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Small alignment fixes ---------- */
+#modelSearch,
+#credSearch,
+#nodeSearch,
+#nodeGroupFilter {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--ds-border-strong);
+  border-radius: 8px;
+  font-size: 13.5px;
+  box-sizing: border-box;
+}
+#modelSearch:focus,
+#credSearch:focus,
+#nodeSearch:focus,
+#nodeGroupFilter:focus {
+  outline: none;
+  border-color: var(--ds-primary);
+  box-shadow: var(--ds-focus);
+}
+.notif-check strong {
+  font-size: 14px;
+}

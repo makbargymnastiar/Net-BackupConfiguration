@@ -504,6 +504,15 @@ const ACTION_DETAIL_PANEL_DEFAULT_HTML = `
   </div>
 `;
 
+// On narrower screens the right panel is stacked under the device list (see
+// the max-width: 1200px CSS rule), so bring a newly opened action into view.
+function scrollStackedPanelIntoView(section) {
+  if (!section || !window.matchMedia("(max-width: 1200px)").matches) return;
+  requestAnimationFrame(() =>
+    section.scrollIntoView({ behavior: "smooth", block: "start" }),
+  );
+}
+
 // Tracks which modal (if any) currently has its .modal-content living inside
 // the Right Panel, so a "Close/Cancel" click can hand it back home.
 let actionPanelCurrentModal = null;
@@ -565,6 +574,7 @@ function openDeviceManagerPanel(deviceName) {
   if (actionSection) {
     actionSection.hidden = false;
     actionSection.classList.remove("right-panel-action-hidden");
+    scrollStackedPanelIntoView(actionSection);
   }
   renderDevicePanelHeader(deviceName);
   const body = document.getElementById("action-detail-panel");
@@ -796,6 +806,7 @@ function setActionPanelContext(deviceName, actionLabel) {
   if (actionSection) {
     actionSection.hidden = false;
     actionSection.classList.remove("right-panel-action-hidden");
+    scrollStackedPanelIntoView(actionSection);
   }
   const titleEl = document.getElementById("right-panel-action-title");
   // Single header line "(action icon) Title — device". The icon matches the
@@ -1674,22 +1685,23 @@ function renderDevices() {
         <div class="group-section-header">
           <div class="group-section-heading">
             <div class="group-section-title">
-              <svg class="icon" viewBox="0 0 24 24"><path d="M3 21V10l9-7 9 7v11h-6v-7H9v7H3z"/></svg>
-              <span>${escapeHtml(sec.name)}</span>
+              <span class="group-section-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M3 21V10l9-7 9 7v11h-6v-7H9v7H3z"/></svg></span>
+              <span class="group-section-name">
+                <span>${escapeHtml(sec.name)}</span>
+                <span class="group-section-meta">
+                  <span class="group-section-count">${sec.nodes.length} ${sec.nodes.length === 1 ? "device" : "devices"}</span>
+                  ${sec.description ? `<span class="group-section-desc">${escapeHtml(sec.description)}</span>` : ""}
+                </span>
+              </span>
             </div>
             ${
               sec.id != null
                 ? `<div class="btn-group">
-                    <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="openEditGroupModal(${sec.id}, '${escapeHtml(sec.name)}', '${escapeHtml(sec.description || "")}')">Edit</button>
-                    <button class="btn btn-danger" style="padding:5px 10px;font-size:12px;" onclick="deleteGroup(${sec.id})">Delete</button>
+                    <button class="btn btn-sm" onclick="openEditGroupModal(${sec.id}, '${escapeHtml(sec.name)}', '${escapeHtml(sec.description || "")}')">Edit</button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteGroup(${sec.id})">Delete</button>
                   </div>`
                 : ""
             }
-          </div>
-          ${sec.description ? `<div class="group-section-desc">${escapeHtml(sec.description)}</div>` : ""}
-          <div class="group-section-count">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><line x1="7" y1="7.5" x2="7.01" y2="7.5"/><line x1="7" y1="16.5" x2="7.01" y2="16.5"/></svg>
-            <span>${sec.nodes.length} ${sec.nodes.length === 1 ? "Device" : "Devices"}</span>
           </div>
         </div>
         ${
@@ -3254,8 +3266,8 @@ function loadUsers() {
                 <td>${formatCreatedDate(user.created_at)}</td>
                 <td>
                     <div class="btn-group">
-                        <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="openUserChangePasswordForm('${user.username}')">${"Change Password"}</button>
-                        <button class="btn btn-danger" style="padding:5px 10px;font-size:12px;" onclick="deleteUser('${user.username}')">${"Delete"}</button>
+                        <button class="btn btn-sm" onclick="openUserChangePasswordForm('${user.username}')">Change Password</button>
+                        <button class="btn btn-sm btn-danger" onclick="deleteUser('${user.username}')">Delete</button>
                     </div>
                 </td>
             </tr>
@@ -3584,7 +3596,7 @@ function loadModels() {
                   <td><input type="checkbox" id="model-${m.id}" value="${m.id}" ${m.enabled ? "checked" : ""}></td>
                   <td>${escapeHtml((m.name || "").split(" ")[0])}</td>
                   <td>${escapeHtml(m.name)}</td>
-                  <td><strong>${escapeHtml(m.id)}</strong></td>
+                  <td><code class="model-id">${escapeHtml(m.id)}</code></td>
               </tr>
           `,
           )
@@ -3634,7 +3646,7 @@ function filterModels() {
             <td><input type="checkbox" id="model-${m.id}" value="${m.id}" ${m.enabled ? "checked" : ""}></td>
             <td>${escapeHtml((m.name || "").split(" ")[0])}</td>
             <td>${escapeHtml(m.name)}</td>
-            <td><strong>${escapeHtml(m.id)}</strong></td>
+            <td><code class="model-id">${escapeHtml(m.id)}</code></td>
         </tr>
     `,
     )
@@ -3677,8 +3689,8 @@ function renderCredentialsList(creds) {
             <td>${escapeHtml(c.description || "")}</td>
             <td>
                 <div class="btn-group">
-                    <button class="btn btn-xs" onclick="openEditCredentialModal('${c.id}')">${"Edit"}</button>
-                    <button class="btn btn-danger btn-xs" onclick="deleteCredential('${c.id}')">${"Delete"}</button>
+                    <button class="btn btn-sm" onclick="openEditCredentialModal('${c.id}')">Edit</button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteCredential('${c.id}')">Delete</button>
                 </div>
             </td>
         </tr>
