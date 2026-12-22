@@ -15,7 +15,7 @@ pending entry first and only POSTs once the backup result is known.
 """
 
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 # Configurable via env, same style as CONFIG_FILE / DATABASE_PATH.
 ACTIVITY_LOG_FILE = os.getenv("ACTIVITY_LOG_FILE", "/oxidized_config/activity_log.txt")
@@ -23,6 +23,10 @@ ACTIVITY_LOG_FILE = os.getenv("ACTIVITY_LOG_FILE", "/oxidized_config/activity_lo
 # Simple size guard so the file can't grow without bound. When exceeded we
 # trim from the top (oldest lines) down to MAX_LINES.
 MAX_LINES = int(os.getenv("ACTIVITY_LOG_MAX_LINES", "5000"))
+
+# Entries older than this many days are dropped from the file (and never
+# returned). 0 or a negative value disables age-based cleanup.
+RETENTION_DAYS = int(os.getenv("ACTIVITY_LOG_RETENTION_DAYS", "7"))
 
 
 def set_config(activity_log_file):
@@ -138,21 +142,52 @@ def append_entry(
     }
 
 
+def _line_time(line):
+    """Parse a log line's timestamp as an aware datetime, or None if invalid.
+
+    Lines are written both with an offset (Oxidized times, "+00:00") and
+    without one (server local time), so naive values are read as local time.
+    """
+    raw = line.split("|", 1)[0].strip()
+    if not raw:
+        return None
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.astimezone()
+
+
+def _is_expired(line, cutoff):
+    parsed = _line_time(line)
+    # Keep lines we cannot date rather than silently deleting them.
+    return parsed is not None and parsed < cutoff
+
+
 def _trim_if_needed():
-    """Keep the file bounded to MAX_LINES by dropping the oldest rows."""
+    """Drop rows past the retention window and keep at most MAX_LINES."""
     try:
         with open(ACTIVITY_LOG_FILE, "r", encoding="utf-8") as f:
             lines = f.read().splitlines()
     except FileNotFoundError:
         return
-    if len(lines) > MAX_LINES:
-        lines = lines[-MAX_LINES:]
+    kept = lines
+    if RETENTION_DAYS > 0:
+        cutoff = datetime.now().astimezone() - timedelta(days=RETENTION_DAYS)
+        kept = [line for line in kept if not _is_expired(line, cutoff)]
+    if len(kept) > MAX_LINES:
+        kept = kept[-MAX_LINES:]
+    if len(kept) != len(lines):
         with open(ACTIVITY_LOG_FILE, "w", encoding="utf-8") as f:
-            f.write("\n".join(lines) + "\n")
+            f.write("\n".join(kept) + ("\n" if kept else ""))
 
 
 def read_entries(limit=200):
     """Return the most recent entries, newest first, as parsed dicts."""
+    # Prune on read too, so old rows disappear even when nothing new is logged.
+    _trim_if_needed()
     try:
         with open(ACTIVITY_LOG_FILE, "r", encoding="utf-8") as f:
             lines = f.read().splitlines()

@@ -74,3 +74,12 @@ oxidized-config/pid
 oxidized-config/nodes.csv.before-rebuild
 oxidized-config/nodes.db.before-rebuild
 
+
+# Runtime data written by Oxidized / Node Manager on the server
+oxidized-config/*.git/
+oxidized-config/git/
+oxidized-config/activity_log.txt
+
+# Local dumps and copies pulled from the server
+*.tar.gz
+oxidized-nm-local/

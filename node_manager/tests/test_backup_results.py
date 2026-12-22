@@ -682,18 +682,16 @@ def test_scheduled_dict_status_prefers_completion_and_avoids_duplicate_logs(
     assert log_entries[0]["status"] == "FAILED"
 
 
-def test_startup_status_sync_uses_scheduled_result_reconciliation(
+def test_background_watcher_uses_scheduled_result_reconciliation(
     monkeypatch, tmp_path
 ):
-    import app as app_module
 
     node = _create_node()
     monkeypatch.setattr(
         activity_log_service, "ACTIVITY_LOG_FILE", str(tmp_path / "activity.log")
     )
     monkeypatch.setattr(
-        app_module,
-        "get_oxidized_nodes_status",
+        "routes.oxidized_api.get_oxidized_nodes_status",
         lambda: [
             {
                 "name": node.name,
@@ -711,7 +709,9 @@ def test_startup_status_sync_uses_scheduled_result_reconciliation(
         lambda _name: "hostname edge-router\n",
     )
 
-    app_module.sync_oxidized_status_to_database()
+    from routes.oxidized_api import poll_oxidized_status_once
+
+    poll_oxidized_status_once()
 
     saved_node = Node.get_by_name(node.name)
     assert saved_node.last_backup == "2026-11-19T04:00:00+00:00"
@@ -964,59 +964,6 @@ def test_activity_log_parses_failed_and_no_change_entries(tmp_path, monkeypatch)
     assert entries[1]["changed"] is None
 
 
-def test_activity_log_backfills_missing_git_backup_and_avoids_nearby_duplicate(
-    test_client_with_auth, monkeypatch, tmp_path
-):
-    node = _create_node()
-    activity_log = tmp_path / "activity.log"
-    monkeypatch.setattr(
-        activity_log_service, "ACTIVITY_LOG_FILE", str(activity_log)
-    )
-    activity_log_service.append_entry(
-        node.name,
-        node.ip,
-        "SUCCESS",
-        timestamp="2026-11-22T00:00:30+00:00",
-    )
-    history = [
-        {"oid": "new-commit", "time": "2026-11-23T00:00:00+00:00"},
-        {"oid": "old-commit", "time": "2026-11-22T00:00:00+00:00"},
-    ]
-    configs = {
-        "new-commit": "hostname edge-router\nnew setting\nextra line\n",
-        "old-commit": "hostname edge-router\nold setting\n",
-    }
-    monkeypatch.setattr(
-        "routes.oxidized_api.get_oxidized_version_history",
-        lambda _name: history,
-    )
-    monkeypatch.setattr(
-        "routes.oxidized_api.get_oxidized_version_config",
-        lambda _name, oid, _epoch=None: configs[oid],
-    )
-
-    from routes.oxidized_api import sync_git_backup_activity
-
-    sync_git_backup_activity()
-    entries = activity_log_service.read_entries(limit=20)
-    backfilled = [
-        entry
-        for entry in entries
-        if entry["timestamp"].startswith("2026-11-23")
-    ]
-    assert len(backfilled) == 1
-    assert backfilled[0]["name"] == node.name
-    assert backfilled[0]["status"] == "SUCCESS"
-    assert backfilled[0]["added"] == 1
-    assert backfilled[0]["removed"] == 0
-    assert backfilled[0]["changed"] == 1
-    assert len(activity_log_service.read_entries(limit=20)) == 2
-
-    saved_node = Node.get_by_name(node.name)
-    assert saved_node.last_backup == "2026-11-23T00:00:00+00:00"
-    assert saved_node.last_status == "success"
-
-
 def test_activity_log_get_is_read_only_and_does_not_backfill_on_login(
     test_client_with_auth, monkeypatch, tmp_path
 ):
@@ -1053,3 +1000,56 @@ def test_versions_alias_returns_history(test_client_with_auth, monkeypatch):
 
     assert response.status_code == 200
     assert response.json[0]["oid"] == "latest"
+
+
+def test_status_falls_back_to_last_known_database_status_when_oxidized_fails(
+    test_client_with_auth, monkeypatch
+):
+    node = _create_node()
+    node.last_status = "success"
+    node.last_backup = "2026-11-23T00:00:00+00:00"
+    node.save()
+    monkeypatch.setattr(
+        "routes.oxidized_api.get_oxidized_nodes_status", lambda: []
+    )
+
+    response = test_client_with_auth.get("/api/oxidized/status")
+
+    assert response.status_code == 200
+    assert response.json == [
+        {
+            "name": node.name,
+            "ip": node.ip,
+            "status": "success",
+            "last": {"end": "2026-11-23T00:00:00+00:00", "status": "success"},
+            "stale": True,
+        }
+    ]
+    assert Node.get_by_name(node.name).last_status == "success"
+
+
+def test_activity_log_drops_entries_older_than_retention(tmp_path, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+
+    activity_log = tmp_path / "activity.log"
+    monkeypatch.setattr(
+        activity_log_service, "ACTIVITY_LOG_FILE", str(activity_log)
+    )
+    monkeypatch.setattr(activity_log_service, "RETENTION_DAYS", 7)
+    now = datetime.now(timezone.utc)
+    old_utc = (now - timedelta(days=8)).isoformat(timespec="seconds")
+    old_local = (
+        (datetime.now() - timedelta(days=10)).isoformat(timespec="seconds")
+    )
+    recent = (now - timedelta(days=2)).isoformat(timespec="seconds")
+    activity_log.write_text(
+        f"{old_utc} | n1 | 192.0.2.1 | SUCCESS | no change\n"
+        f"{old_local} | n2 | 192.0.2.2 | FAILED | -\n"
+        f"{recent} | n3 | 192.0.2.3 | SUCCESS | +1 -0\n",
+        encoding="utf-8",
+    )
+
+    entries = activity_log_service.read_entries(limit=20)
+
+    assert [entry["name"] for entry in entries] == ["n3"]
+    assert activity_log.read_text(encoding="utf-8").count("\n") == 1

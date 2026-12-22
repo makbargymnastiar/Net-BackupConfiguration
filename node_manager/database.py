@@ -221,14 +221,6 @@ def delete_active_session(token: Optional[str]):
         cursor.execute("DELETE FROM active_sessions WHERE token = ?", (token,))
 
 
-def log_sync(action: str, details: Optional[str] = None):
-    """Log a sync operation."""
-    with get_db_cursor() as cursor:
-        cursor.execute(
-            "INSERT INTO sync_log (action, details) VALUES (?, ?)", (action, details)
-        )
-
-
 def _create_default_admin_user():
     """Create default admin user if no users exist."""
     import bcrypt

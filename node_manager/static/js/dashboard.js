@@ -339,6 +339,9 @@ function switchTab(tabName, ev) {
   if (tabName === "users") {
     loadUsers();
   }
+  if (tabName === "notifications") {
+    loadNotificationSettings();
+  }
   if (tabName === "models") {
     loadModels();
   }
@@ -353,20 +356,6 @@ function switchTab(tabName, ev) {
 }
 
 // ============ Top-nav dropdowns (Settings > Scheduler / Models / Config / Users) ============
-function closeAllDropdowns() {
-  document
-    .querySelectorAll(".sidebar-submenu.open")
-    .forEach((el) => el.classList.remove("open"));
-  document
-    .querySelectorAll(".sidebar-dropdown-toggle.open")
-    .forEach((el) => {
-      el.classList.remove("open");
-      // A closed group returns to the normal color; the blue "active" look
-      // only belongs to an open dropdown.
-      el.classList.remove("active");
-    });
-}
-
 function toggleSidebarDropdown(key, ev) {
   if (ev) {
     ev.stopPropagation();
@@ -1584,21 +1573,6 @@ function getOxidizedStatusOnly(nodeName) {
   return `<span class="status-text status-pending"><span class="status-dot"></span>${escapeHtml(status.status)}</span>`;
 }
 
-function getOxidizedStatusBadge(nodeName) {
-  const status = oxidizedStatus[nodeName];
-  if (!status) {
-    return '<span class="status-text status-not-connected">Not Connected</span>';
-  }
-  const lastSync = getOxidizedLastSync(status);
-  const statusText =
-    status.status === "success"
-      ? '<span style="color: #28a745;">✓ Success</span>'
-      : status.status === "failed" || status.status === "error"
-        ? '<span style="color: #dc3545;">✗ Failed</span>'
-        : '<span class="status-text status-not-connected">Not Connected</span>';
-  return `<div>${statusText}</div><div style="font-size: 11px; color: #666;">${lastSync}</div>`;
-}
-
 // ============ Node Filtering & Rendering ============
 function filterNodes() {
   renderDevices();
@@ -1618,54 +1592,6 @@ function getModelDisplayName(modelId) {
   if (!modelId) return "-";
   const found = (allModels || []).find((m) => String(m.id) === String(modelId));
   return found ? formatModelDisplay(found.name) : modelId;
-}
-
-function renderNodeRowLegacy(node) {
-  return `
-        <tr>
-            <td>
-                <div class="device-cell">
-                    <div class="device-name">${escapeHtml(node.name)}</div>
-                    <div class="device-model">${escapeHtml(getModelDisplayName(node.model))}</div>
-                    <div class="device-ip">${escapeHtml(node.ip)}</div>
-                </div>
-            </td>
-            <td class="connection-cell"><div class="conn-proto">${escapeHtml((node.protocol || "-").toUpperCase())}</div><div class="conn-port">${node.port || "-"}</div></td>
-            <td class="status-cell">${getOxidizedStatusOnly(node.name)}</td>
-            <td>${formatLatestBackupDate(oxidizedStatus[node.name])}</td>
-            <td>
-                <div class="row-actions">
-                    <button class="btn btn-row-primary" onclick="triggerBackup('${escapeHtml(node.name)}')" title="Trigger Backup">Backup</button>
-                    <div class="action-menu-wrap">
-                        <button class="action-menu-toggle" onclick="toggleActionMenu(this, event)" title="Actions" aria-label="Actions"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button>
-                        <div class="action-menu">
-                            <button onclick="closeAllActionMenus(); openEditModal('${escapeHtml(node.name)}')">
-                                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
-                                <span>Edit</span>
-                            </button>
-                            <button onclick="closeAllActionMenus(); viewConfig('${escapeHtml(node.name)}')">
-                                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
-                                <span>Load Config</span>
-                            </button>
-                            <button onclick="closeAllActionMenus(); viewVersionHistory('${escapeHtml(node.name)}')">
-                                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
-                                <span>History</span>
-                            </button>
-                            <button onclick="closeAllActionMenus(); openDeviceOrGroupSchedule('node', '${escapeHtml(node.name)}')">
-                                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11zM7 10h5v5H7z"/></svg>
-                                <span>Schedule Backup</span>
-                            </button>
-                            <div class="action-menu-separator"></div>
-                            <button class="action-menu-danger" onclick="closeAllActionMenus(); deleteNode('${escapeHtml(node.name)}')">
-                                <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
-                                <span>Delete</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </td>
-        </tr>
-    `;
 }
 
 function renderNodeRow(node) {
@@ -5183,6 +5109,144 @@ function showSelectedDiff() {
     });
 }
 
+// ============ Notifications (Slack / Telegram / Email) ============
+// Secrets (webhook URL, bot token, SMTP password) are never sent back by the
+// server; an empty secret field on save keeps the stored value.
+function setNotificationSecretHint(id, isStored) {
+  const hint = document.getElementById(id);
+  if (hint) hint.textContent = isStored ? "Saved. Leave blank to keep it." : "";
+}
+
+function updateNotificationCardStates() {
+  [
+    ["slack", "notifSlackEnabled"],
+    ["telegram", "notifTelegramEnabled"],
+    ["email", "notifEmailEnabled"],
+  ].forEach(([channel, toggleId]) => {
+    const card = document.querySelector(`.notif-card[data-channel="${channel}"]`);
+    const toggle = document.getElementById(toggleId);
+    if (card && toggle) card.classList.toggle("is-disabled", !toggle.checked);
+  });
+}
+
+function applyNotificationSettings(settings) {
+  const s = settings || {};
+  const events = s.events || {};
+  const slack = s.slack || {};
+  const telegram = s.telegram || {};
+  const email = s.email || {};
+  const byId = (id) => document.getElementById(id);
+
+  byId("notifOnFailure").checked = !!events.on_failure;
+  byId("notifOnChange").checked = !!events.on_change;
+  byId("notifOnNoChange").checked = !!events.on_success_no_change;
+
+  byId("notifSlackEnabled").checked = !!slack.enabled;
+  byId("notifSlackWebhook").value = "";
+  setNotificationSecretHint("notifSlackWebhookHint", slack.has_webhook_url);
+
+  byId("notifTelegramEnabled").checked = !!telegram.enabled;
+  byId("notifTelegramToken").value = "";
+  byId("notifTelegramChat").value = telegram.chat_id || "";
+  setNotificationSecretHint("notifTelegramTokenHint", telegram.has_bot_token);
+
+  byId("notifEmailEnabled").checked = !!email.enabled;
+  byId("notifEmailHost").value = email.host || "";
+  byId("notifEmailPort").value = email.port || "";
+  byId("notifEmailSecurity").value = email.security || "starttls";
+  byId("notifEmailUser").value = email.username || "";
+  byId("notifEmailPassword").value = "";
+  byId("notifEmailFrom").value = email.from_addr || "";
+  byId("notifEmailTo").value = email.to_addrs || "";
+  setNotificationSecretHint("notifEmailPasswordHint", email.has_password);
+
+  updateNotificationCardStates();
+}
+
+function loadNotificationSettings() {
+  return fetch("/api/notifications/settings")
+    .then((r) => r.json())
+    .then((data) => {
+      if (data.success) applyNotificationSettings(data.settings);
+      else showInfoToast(data.error || "Failed to load notification settings", true);
+    })
+    .catch(() => showInfoToast("Failed to load notification settings", true));
+}
+
+function collectNotificationSettings() {
+  const byId = (id) => document.getElementById(id);
+  return {
+    events: {
+      on_failure: byId("notifOnFailure").checked,
+      on_change: byId("notifOnChange").checked,
+      on_success_no_change: byId("notifOnNoChange").checked,
+    },
+    slack: {
+      enabled: byId("notifSlackEnabled").checked,
+      webhook_url: byId("notifSlackWebhook").value.trim(),
+    },
+    telegram: {
+      enabled: byId("notifTelegramEnabled").checked,
+      bot_token: byId("notifTelegramToken").value.trim(),
+      chat_id: byId("notifTelegramChat").value.trim(),
+    },
+    email: {
+      enabled: byId("notifEmailEnabled").checked,
+      host: byId("notifEmailHost").value.trim(),
+      port: byId("notifEmailPort").value.trim(),
+      security: byId("notifEmailSecurity").value,
+      username: byId("notifEmailUser").value.trim(),
+      password: byId("notifEmailPassword").value,
+      from_addr: byId("notifEmailFrom").value.trim(),
+      to_addrs: byId("notifEmailTo").value.trim(),
+    },
+  };
+}
+
+function saveNotificationSettings(event) {
+  if (event) event.preventDefault();
+  const button = document.getElementById("btn-save-notifications");
+  if (button) button.disabled = true;
+  return fetch("/api/notifications/settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(collectNotificationSettings()),
+  })
+    .then((r) => r.json())
+    .then((data) => {
+      if (data.success) {
+        applyNotificationSettings(data.settings);
+        showInfoToast("Notification settings saved");
+      } else {
+        showInfoToast(data.error || "Failed to save notification settings", true);
+      }
+    })
+    .catch(() => showInfoToast("Failed to save notification settings", true))
+    .finally(() => {
+      if (button) button.disabled = false;
+    });
+}
+
+function testNotification(channel) {
+  const label = { slack: "Slack", telegram: "Telegram", email: "Email" }[channel] || channel;
+  showInfoToast(`Sending test to ${label}...`);
+  return fetch(`/api/notifications/test/${encodeURIComponent(channel)}`, {
+    method: "POST",
+  })
+    .then((r) => r.json())
+    .then((data) => {
+      if (data.success) showInfoToast(`Test sent to ${label}`);
+      else showInfoToast(`${label}: ${data.error || "test failed"}`, true);
+    })
+    .catch(() => showInfoToast(`${label}: test failed`, true));
+}
+
+document.addEventListener("change", (event) => {
+  if (event.target && event.target.closest && event.target.closest(".notif-switch")) {
+    updateNotificationCardStates();
+  }
+});
+
 // ============ Role-Based Visibility ============
 function applyRoleBasedVisibility() {
   const isAdmin = window.currentUserRole === "admin";
@@ -5198,6 +5262,9 @@ function applyRoleBasedVisibility() {
 
   const credTab = document.getElementById("tab-credentials");
   if (credTab) credTab.style.display = isAdmin ? "" : "none";
+
+  const notificationsTab = document.getElementById("tab-notifications");
+  if (notificationsTab) notificationsTab.style.display = isAdmin ? "" : "none";
 
   // Groups page "+ Add Group" button (inline group/credential creation in the
   // Add Device form is gated via window.currentUserRole inside the loaders).

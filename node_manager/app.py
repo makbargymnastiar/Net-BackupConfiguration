@@ -1,13 +1,10 @@
 from flask import (
     Flask,
-    render_template,
     request,
     redirect,
     url_for,
     session,
     jsonify,
-    flash,
-    abort,
     g,
 )
 import json
@@ -15,7 +12,6 @@ import csv
 import os
 import base64
 from datetime import datetime, timedelta
-from functools import wraps
 
 # Import new database module
 from database import (
@@ -32,6 +28,7 @@ from models.user import User
 from routes import nodes_bp, auth_bp, oxidized_api_bp, config_bp, credentials_bp, models_bp
 from routes.groups_api import groups_bp
 from routes.activity_log_api import activity_log_bp
+from routes.notifications_api import notifications_bp
 from routes.pages import pages_bp
 from routes.nodes import set_config as set_nodes_config
 
@@ -107,6 +104,7 @@ app.register_blueprint(models_bp)
 app.register_blueprint(groups_bp)
 app.register_blueprint(credentials_bp)
 app.register_blueprint(activity_log_bp)
+app.register_blueprint(notifications_bp)
 app.register_blueprint(pages_bp)
 
 
@@ -419,35 +417,6 @@ def migrate_csv_to_database():
     return len(csv_nodes)
 
 
-def sync_oxidized_status_to_database():
-    """
-    Sync backup status from Oxidized API to local database.
-    Reuse the scheduled-result reconciler so startup sync handles the same
-    response shapes, timestamps, validation, and activity logging as polling.
-    """
-    oxidized_status = get_oxidized_nodes_status()
-    from routes.oxidized_api import _record_scheduled_backup_results
-
-    _record_scheduled_backup_results(oxidized_status)
-
-
-# ==================== Oxidized API Integration ====================
-
-
-# [REFACTORED] Oxidized API functions moved to services/oxidized_service.py
-from services.oxidized_service import (
-    get_oxidized_node_status,
-    get_oxidized_nodes_status,
-    get_oxidized_config,
-    get_oxidized_version_history,
-    get_oxidized_version_config,
-    trigger_oxidized_backup,
-    get_oxidized_info,
-    read_oxidized_interval,
-    write_oxidized_interval,
-    format_interval,
-)
-
 if __name__ == "__main__":
     print(f"Database path: {get_db_path()}")
     
@@ -456,6 +425,14 @@ if __name__ == "__main__":
     migrate_csv_to_database()
 
     print("Starting Oxidized Node Manager...")
+
+    # app.run() below uses the reloader, which runs this file in a parent
+    # (file watcher) and a child (server). Start the watcher only in the
+    # child, so results are not reconciled and notified twice.
+    if os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        from routes.oxidized_api import start_background_status_watcher
+
+        start_background_status_watcher()
     
     app.run(
         host="0.0.0.0",

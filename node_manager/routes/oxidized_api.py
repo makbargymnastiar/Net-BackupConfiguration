@@ -6,7 +6,7 @@ import difflib
 from datetime import datetime, timezone
 from flask import request, jsonify
 from routes import oxidized_api_bp
-from routes.auth import login_required, admin_required
+from routes.auth import admin_required
 from services.oxidized_service import (
     get_oxidized_node_status,
     get_oxidized_nodes_status,
@@ -20,13 +20,12 @@ from services.oxidized_service import (
     is_valid_oxidized_config,
     read_oxidized_interval,
     write_oxidized_interval,
-    format_interval,
     get_oxidized_info,
 )
 from services.docker_service import restart_oxidized_container
 from models.node import Node
-from services import activity_log_service
-import requests
+from services import activity_log_service, notification_service
+import threading
 import os
 
 # Configuration (will be set by app.py)
@@ -185,106 +184,18 @@ def _latest_backup_diff_stats(node_name):
     }
 
 
-def _backup_log_matches(entries, node_name, timestamp):
-    target_epoch = _normalize_epoch(timestamp)
-    if target_epoch is None:
-        return None
-    for entry in entries:
-        if entry.get("name") != node_name or entry.get("message"):
-            continue
-        entry_epoch = _normalize_epoch(entry.get("timestamp"))
-        if entry_epoch is not None and abs(entry_epoch - target_epoch) <= 60:
-            return entry
-    return None
-
-
-def sync_git_backup_activity():
-    """Backfill missing backup log entries from per-node Oxidized Git history."""
-    entries = activity_log_service.read_entries(
-        limit=activity_log_service.MAX_LINES
-    )
-    nodes = Node.get_all()
-    added_entries = []
-    latest_by_node = {}
-
-    for node in nodes:
-        history = get_oxidized_version_history(node.name)
-        if not history:
-            continue
-
-        for index, version in enumerate(history):
-            timestamp = _normalize_backup_time(version.get("time"))
-            if not timestamp:
-                continue
-
-            existing = _backup_log_matches(entries, node.name, timestamp)
-            config = None
-            if not existing:
-                config = get_oxidized_version_config(
-                    node.name,
-                    version.get("oid"),
-                    _normalize_epoch(timestamp),
-                )
-                if not isinstance(config, str):
-                    continue
-
-                is_success = is_valid_oxidized_config(config)
-                diff_stats = {}
-                if is_success:
-                    previous_config = ""
-                    if index + 1 < len(history):
-                        previous = history[index + 1]
-                        previous_config = get_oxidized_version_config(
-                            node.name,
-                            previous.get("oid"),
-                            _normalize_epoch(previous.get("time")),
-                        )
-                    if isinstance(previous_config, str):
-                        _, diff = _compare_configurations(previous_config, config)
-                        diff_stats = {
-                            "added": diff["added"],
-                            "removed": diff["removed"],
-                            "changed": diff["changed"],
-                        }
-
-                entry = activity_log_service.append_entry(
-                    node.name,
-                    node.ip,
-                    "SUCCESS" if is_success else "FAILED",
-                    insert=diff_stats.get("added"),
-                    delete=diff_stats.get("removed"),
-                    changed=diff_stats.get("changed"),
-                    timestamp=timestamp,
-                )
-                entries.insert(0, entry)
-                added_entries.append(entry)
-                existing = entry
-
-            latest = latest_by_node.get(node.name)
-            if latest is None:
-                latest_by_node[node.name] = (timestamp, existing)
-            elif (_normalize_epoch(timestamp) or 0) > (_normalize_epoch(latest[0]) or 0):
-                latest_by_node[node.name] = (timestamp, existing)
-
-    for node in nodes:
-        latest = latest_by_node.get(node.name)
-        if not latest:
-            continue
-        timestamp, entry = latest
-        stored_epoch = _normalize_epoch(node.last_backup) or 0
-        if (_normalize_epoch(timestamp) or 0) <= stored_epoch:
-            continue
-        node.last_backup = timestamp
-        node.last_status = (
-            "success" if entry.get("status") == "SUCCESS" else "failed"
-        )
-        node.save()
-
-    return added_entries
+# The dashboard poll and the background watcher both reconcile results; the
+# lock keeps them from logging (and notifying) the same run twice.
+_reconcile_lock = threading.Lock()
 
 
 def _record_scheduled_backup_results(status_data):
     """Validate newly completed Oxidized runs and persist their final outcomes."""
+    with _reconcile_lock:
+        _record_scheduled_backup_results_locked(status_data)
+
+
+def _record_scheduled_backup_results_locked(status_data):
     for node_name, payload in _status_entries(status_data):
         node = Node.get_by_name(node_name)
         if not node:
@@ -330,6 +241,16 @@ def _record_scheduled_backup_results(status_data):
                 delete=diff_stats.get("removed"),
                 changed=diff_stats.get("changed"),
                 timestamp=completed_at,
+            )
+            notification_service.notify_backup_result(
+                node_name,
+                node.ip,
+                "SUCCESS" if final_status == "success" else "FAILED",
+                added=diff_stats.get("added"),
+                removed=diff_stats.get("removed"),
+                changed=diff_stats.get("changed"),
+                timestamp=completed_at,
+                source="scheduled",
             )
             payload["status"] = node.last_status
             continue
@@ -380,6 +301,9 @@ def _record_scheduled_backup_results(status_data):
             node.save()
             if should_log_failure:
                 activity_log_service.append_entry(node_name, node.ip, "FAILED")
+                notification_service.notify_backup_result(
+                    node_name, node.ip, "FAILED", source="scheduled"
+                )
         elif not node.last_backup and status_value in {"", "pending"}:
             node.last_status = "no_connection"
             node.save()
@@ -388,12 +312,62 @@ def _record_scheduled_backup_results(status_data):
             payload["status"] = node.last_status
 
 
+def poll_oxidized_status_once():
+    """Reconcile Oxidized results without a browser (background watcher)."""
+    status = get_oxidized_nodes_status()
+    if status:
+        _record_scheduled_backup_results(status)
+
+
+def start_background_status_watcher(interval_seconds=60):
+    """Record scheduled backups and send alerts even when nobody is logged in."""
+
+    def loop():
+        import time
+
+        while True:
+            try:
+                poll_oxidized_status_once()
+            except Exception as exc:
+                print(f"Background status watcher error: {exc}")
+            time.sleep(interval_seconds)
+
+    thread = threading.Thread(target=loop, name="oxidized-status-watcher", daemon=True)
+    thread.start()
+    return thread
+
+
 @oxidized_api_bp.route("/api/oxidized/status", methods=["GET"])
 def oxidized_status():
     """Get all nodes Oxidized status."""
     status = get_oxidized_nodes_status()
+    if not status:
+        # Oxidized was slow/unreachable (the service returns [] on error), or
+        # it has not loaded its node list yet. Don't flip every device to
+        # "Not Connected": serve the last known result from the database.
+        return jsonify(_last_known_status_from_database())
     _record_scheduled_backup_results(status)
     return jsonify(status)
+
+
+def _last_known_status_from_database():
+    fallback = []
+    for node in Node.get_all():
+        status_value = node.last_status or ""
+        if status_value not in {"success", "failed", "no_connection"}:
+            continue
+        fallback.append(
+            {
+                "name": node.name,
+                "ip": node.ip,
+                "status": status_value,
+                "last": {"end": node.last_backup, "status": status_value}
+                if node.last_backup
+                else None,
+                "stale": True,
+            }
+        )
+    return fallback
 
 
 @oxidized_api_bp.route("/api/oxidized/info", methods=["GET"])
@@ -572,6 +546,9 @@ def oxidized_node_backup(node_name):
         activity_entry = activity_log_service.append_entry(
             node_name, node.ip, "FAILED", timestamp=failed_at
         )
+        notification_service.notify_backup_result(
+            node_name, node.ip, "FAILED", timestamp=failed_at, source="manual"
+        )
         if (
             result_status == "no_connection"
             or failure_type
@@ -607,6 +584,16 @@ def oxidized_node_backup(node_name):
         delete=diff_stats.get("removed"),
         changed=diff_stats.get("changed"),
         timestamp=node.last_backup,
+    )
+    notification_service.notify_backup_result(
+        node_name,
+        node.ip,
+        "SUCCESS",
+        added=diff_stats.get("added"),
+        removed=diff_stats.get("removed"),
+        changed=diff_stats.get("changed"),
+        timestamp=node.last_backup,
+        source="manual",
     )
     return jsonify(
         {

@@ -815,18 +815,3 @@ def format_interval(seconds):
 
     else:
         return f"{seconds} seconds"
-
-
-def reload_oxidized_config():
-    """Trigger Oxidized to reload config."""
-    try:
-        response = requests.get(
-            f"{OXIDIZED_API_URL}/reload.json",
-            headers=_get_headers(),
-            timeout=5
-        )
-        return response.status_code == 200
-
-    except Exception as e:
-        print(f"Warning: Failed to reload Oxidized config: {e}")
-        return False

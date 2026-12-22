@@ -195,7 +195,7 @@
 
 ```
 oxidized-node-manager/
-├── docker-compose-oxidized.yml   # Docker Compose 配置
+├── docker-compose.yml            # Docker Compose 配置
 ├── nginx-proxy.conf              # Nginx 反向代理配置（含 gzip）
 ├── package_deploy.sh            # 一键部署脚本
 ├── .env.template                # 环境变量模板
@@ -203,7 +203,6 @@ oxidized-node-manager/
 ├── node_manager/                # Flask Web 应用
 │   ├── app.py                   # 主应用入口
 │   ├── database.py              # SQLite 数据库操作
-│   ├── config.py                # 配置模块
 │   ├── models/                  # 数据模型
 │   │   ├── node.py             # 节点模型
 │   │   ├── user.py             # 用户模型（bcrypt 认证）
@@ -216,19 +215,22 @@ oxidized-node-manager/
 │   │   ├── config_api.py       # Oxidized 配置 API（v1.2.0 新增）
 │   │   ├── credentials_api.py  # 设备凭证 API（v1.2.0 新增）
 │   │   ├── groups_api.py       # 设备分组 API（v1.2.0 新增）
-│   │   └── models_api.py       # 设备型号 API（v1.2.0 新增）
+│   │   ├── models_api.py       # 设备型号 API（v1.2.0 新增）
+│   │   ├── activity_log_api.py # Activity Log API
+│   │   └── notifications_api.py # Slack / Telegram / Email 通知设置
 │   ├── services/                # 业务逻辑服务
 │   │   ├── docker_service.py   # Docker 容器操作
 │   │   ├── oxidized_service.py # Oxidized API 客户端
-│   │   └── config_service.py  # Oxidized 配置服务（v1.2.0 新增）
+│   │   ├── config_service.py  # Oxidized 配置服务（v1.2.0 新增）
+│   │   ├── activity_log_service.py # Activity Log 文件（保留 7 天）
+│   │   └── notification_service.py # 发送备份通知
 │   ├── static/                  # 静态资源（v1.2.0 重构）
 │   │   ├── css/
 │   │   │   ├── dashboard.css
 │   │   │   ├── login.css
 │   │   │   └── force_change_password.css
 │   │   └── js/
-│   │       ├── dashboard.js     # Dashboard 逻辑（v1.2.0 新增）
-│   │       └── i18n.js          # 国际化支持（v1.2.0 新增）
+│   │       └── dashboard.js     # Dashboard 逻辑（v1.2.0 新增）
 │   ├── templates/               # HTML 模板（v1.2.0 重构）
 │   │   ├── dashboard.html
 │   │   ├── login.html

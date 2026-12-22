@@ -114,7 +114,7 @@ Network device configuration backup management system, built on Oxidized, provid
 
 ```
 oxidized-node-manager/
-├── docker-compose-oxidized.yml   # Docker Compose configuration
+├── docker-compose.yml            # Docker Compose configuration
 ├── nginx-proxy.conf              # Nginx reverse proxy configuration (with gzip)
 ├── package_deploy.sh            # One-click deployment script
 ├── .env.template                # Environment variables template
@@ -122,7 +122,6 @@ oxidized-node-manager/
 ├── node_manager/                # Flask Web Application
 │   ├── app.py                   # Main application entry
 │   ├── database.py              # SQLite database operations
-│   ├── config.py                # Configuration module
 │   ├── models/                  # Data models
 │   │   ├── node.py             # Node model
 │   │   ├── user.py             # User model (bcrypt auth)
@@ -135,19 +134,22 @@ oxidized-node-manager/
 │   │   ├── config_api.py       # Oxidized config API (v1.2.0 new)
 │   │   ├── credentials_api.py  # Device credential API (v1.2.0 new)
 │   │   ├── groups_api.py       # Device group API (v1.2.0 new)
-│   │   └── models_api.py       # Device model API (v1.2.0 new)
+│   │   ├── models_api.py       # Device model API (v1.2.0 new)
+│   │   ├── activity_log_api.py # Activity Log API
+│   │   └── notifications_api.py # Slack / Telegram / Email notification settings
 │   ├── services/                # Business logic services
 │   │   ├── docker_service.py   # Docker container operations
 │   │   ├── oxidized_service.py # Oxidized API client
-│   │   └── config_service.py  # Oxidized config service (v1.2.0 new)
+│   │   ├── config_service.py  # Oxidized config service (v1.2.0 new)
+│   │   ├── activity_log_service.py # Activity Log file (7-day retention)
+│   │   └── notification_service.py # Sends backup alerts
 │   ├── static/                  # Static resources (v1.2.0 refactored)
 │   │   ├── css/
 │   │   │   ├── dashboard.css
 │   │   │   ├── login.css
 │   │   │   └── force_change_password.css
 │   │   └── js/
-│   │       ├── dashboard.js     # Dashboard logic (v1.2.0 new)
-│   │       └── i18n.js          # Internationalization (v1.2.0 new)
+│   │       └── dashboard.js     # Dashboard logic (v1.2.0 new)
 │   ├── templates/               # HTML templates (v1.2.0 refactored)
 │   │   ├── dashboard.html
 │   │   ├── login.html

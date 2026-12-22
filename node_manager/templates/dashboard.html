@@ -317,7 +317,6 @@
                       <path d="M10 21h4" />
                     </svg>
                     <span id="tab-notifications-label">Notifications</span>
-                    <span class="notification-beta-badge">Beta</span>
                   </button>
                 </div>
               </div>
@@ -1312,54 +1311,146 @@
             </div>
 
             <div id="notifications" class="tab-content">
-              <section class="notification-coming-soon">
-                <div class="notification-coming-soon-heading">
-                  <span class="notification-coming-soon-icon" aria-hidden="true">
-                    <svg class="icon" viewBox="0 0 24 24">
-                      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-                      <path d="M10 21h4" />
-                    </svg>
-                  </span>
-                  <div>
-                    <span class="notification-beta-badge">Beta · Coming Soon</span>
-                    <h2 class="tab-header-title">Notifications — Coming Soon</h2>
-                    <p class="sublabel">
-                      Send real-time backup reports and alerts to your team's
-                      communication channels whenever a manual or scheduled
-                      device backup finishes.
-                    </p>
+              <div class="mb-15 tab-header">
+                <svg class="icon tab-header-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                  <path d="M10 21h4" />
+                </svg>
+                <div class="tab-header-text">
+                  <h2 class="tab-header-title">Notifications</h2>
+                  <p class="sublabel">
+                    Send backup results to Slack, Telegram or Email when a
+                    manual or scheduled backup finishes &mdash; even when
+                    nobody is logged in.
+                  </p>
+                </div>
+              </div>
+
+              <form id="notificationForm" class="notif-form" onsubmit="saveNotificationSettings(event)">
+                <section class="notif-card">
+                  <h3 class="notif-card-title">When to notify</h3>
+                  <label class="notif-check">
+                    <input type="checkbox" id="notifOnFailure" />
+                    <span><strong>Backup failed / not connected</strong>
+                      <small>A device could not be reached or its backup failed.</small></span>
+                  </label>
+                  <label class="notif-check">
+                    <input type="checkbox" id="notifOnChange" />
+                    <span><strong>Configuration changed</strong>
+                      <small>Backup succeeded and lines were added (+), removed (-) or modified (~).</small></span>
+                  </label>
+                  <label class="notif-check">
+                    <input type="checkbox" id="notifOnNoChange" />
+                    <span><strong>Backup succeeded with no change</strong>
+                      <small>Can be noisy: one message per device per backup run.</small></span>
+                  </label>
+                </section>
+
+                <section class="notif-card" data-channel="slack">
+                  <div class="notif-card-head">
+                    <h3 class="notif-card-title">
+                      <span class="notification-channel notification-channel-slack">Slack</span>
+                    </h3>
+                    <label class="notif-switch">
+                      <input type="checkbox" id="notifSlackEnabled" />
+                      <span>Enabled</span>
+                    </label>
                   </div>
+                  <div class="form-group">
+                    <label for="notifSlackWebhook">Incoming Webhook URL</label>
+                    <input type="password" id="notifSlackWebhook" autocomplete="off"
+                      placeholder="https://hooks.slack.com/services/..." />
+                    <small id="notifSlackWebhookHint"></small>
+                  </div>
+                  <div class="notif-card-actions">
+                    <button type="button" class="btn btn-sm" onclick="testNotification('slack')">Send test</button>
+                  </div>
+                </section>
+
+                <section class="notif-card" data-channel="telegram">
+                  <div class="notif-card-head">
+                    <h3 class="notif-card-title">
+                      <span class="notification-channel notification-channel-telegram">Telegram</span>
+                    </h3>
+                    <label class="notif-switch">
+                      <input type="checkbox" id="notifTelegramEnabled" />
+                      <span>Enabled</span>
+                    </label>
+                  </div>
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label for="notifTelegramToken">Bot Token</label>
+                      <input type="password" id="notifTelegramToken" autocomplete="off"
+                        placeholder="123456:ABC-DEF..." />
+                      <small id="notifTelegramTokenHint"></small>
+                    </div>
+                    <div class="form-group">
+                      <label for="notifTelegramChat">Chat ID</label>
+                      <input type="text" id="notifTelegramChat" placeholder="-1001234567890" />
+                      <small>User, group or channel ID the bot can post to.</small>
+                    </div>
+                  </div>
+                  <div class="notif-card-actions">
+                    <button type="button" class="btn btn-sm" onclick="testNotification('telegram')">Send test</button>
+                  </div>
+                </section>
+
+                <section class="notif-card" data-channel="email">
+                  <div class="notif-card-head">
+                    <h3 class="notif-card-title">
+                      <span class="notification-channel notification-channel-email">Email (SMTP)</span>
+                    </h3>
+                    <label class="notif-switch">
+                      <input type="checkbox" id="notifEmailEnabled" />
+                      <span>Enabled</span>
+                    </label>
+                  </div>
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label for="notifEmailHost">SMTP Host</label>
+                      <input type="text" id="notifEmailHost" placeholder="smtp.example.com" />
+                    </div>
+                    <div class="form-group">
+                      <label for="notifEmailPort">Port</label>
+                      <input type="number" id="notifEmailPort" min="1" max="65535" placeholder="587" />
+                    </div>
+                    <div class="form-group">
+                      <label for="notifEmailSecurity">Security</label>
+                      <select id="notifEmailSecurity">
+                        <option value="starttls">STARTTLS (587)</option>
+                        <option value="ssl">SSL/TLS (465)</option>
+                        <option value="none">None (25)</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="notifEmailUser">Username</label>
+                      <input type="text" id="notifEmailUser" autocomplete="off" />
+                    </div>
+                    <div class="form-group">
+                      <label for="notifEmailPassword">Password</label>
+                      <input type="password" id="notifEmailPassword" autocomplete="new-password" />
+                      <small id="notifEmailPasswordHint"></small>
+                    </div>
+                    <div class="form-group">
+                      <label for="notifEmailFrom">From</label>
+                      <input type="email" id="notifEmailFrom" placeholder="oxidized@example.com" />
+                    </div>
+                    <div class="form-group notif-span-2">
+                      <label for="notifEmailTo">To</label>
+                      <input type="text" id="notifEmailTo" placeholder="noc@example.com, admin@example.com" />
+                      <small>Separate several addresses with commas.</small>
+                    </div>
+                  </div>
+                  <div class="notif-card-actions">
+                    <button type="button" class="btn btn-sm" onclick="testNotification('email')">Send test</button>
+                  </div>
+                </section>
+
+                <div class="notif-footer">
+                  <button type="submit" class="btn btn-success" id="btn-save-notifications">Save settings</button>
+                  <span class="sublabel">Save first, then use &ldquo;Send test&rdquo; on each channel.</span>
                 </div>
-                <div class="notification-purpose">
-                  <h3>Planned operational benefits</h3>
-                  <ol>
-                    <li>
-                      <strong>Automatic backup status monitoring</strong>
-                      <span>See Backup Completed and Backup Failed results immediately without constantly checking the dashboard.</span>
-                    </li>
-                    <li>
-                      <strong>Configuration change alerts</strong>
-                      <span>Get notified when configuration lines are added (+), removed (-), or changed (~), supporting network-change audits.</span>
-                    </li>
-                    <li>
-                      <strong>Simple multi-channel integration</strong>
-                      <span>Connect with a Slack Webhook URL, Telegram Bot Token and Chat ID, or Email via SMTP.</span>
-                    </li>
-                  </ol>
-                </div>
-                <div class="notification-channels">
-                  <span class="notification-channel notification-channel-slack">Slack</span>
-                  <span class="notification-channel notification-channel-telegram">Telegram</span>
-                  <span class="notification-channel notification-channel-email">Email</span>
-                </div>
-                <button
-                  type="button"
-                  class="btn"
-                  onclick="switchTab('nodes', {currentTarget: document.getElementById('tab-nodes')})"
-                >
-                  Back to Devices
-                </button>
-              </section>
+              </form>
             </div>
 
             <!-- Config Manager -->

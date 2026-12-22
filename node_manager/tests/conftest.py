@@ -96,3 +96,25 @@ def test_client_with_auth(client, test_user):
         sess["username"] = test_user.username
         sess["session_token"] = token
     return client
+
+
+@pytest.fixture(autouse=True)
+def disable_activity_log_retention(monkeypatch):
+    """Tests use fixed historical timestamps; age-based cleanup is opt-in here."""
+    from services import activity_log_service
+
+    monkeypatch.setattr(activity_log_service, "RETENTION_DAYS", 0)
+
+
+@pytest.fixture(autouse=True)
+def reset_notification_settings():
+    """Each test starts with notifications off, so nothing is really sent."""
+    def clear():
+        conn = database.get_connection()
+        conn.execute("DELETE FROM config_settings WHERE key = 'notification_settings'")
+        conn.commit()
+        conn.close()
+
+    clear()
+    yield
+    clear()
