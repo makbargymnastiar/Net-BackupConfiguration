@@ -114,7 +114,7 @@ function updateUI() {
   if (document.getElementById("title"))
     document.getElementById("title").textContent = "Oxidized";
   if (document.getElementById("subtitle"))
-    document.getElementById("subtitle").textContent = "Manage and monitor network device backup configurations in real-time";
+    document.getElementById("subtitle").textContent = "Config Backup Manager";
   // Logout now lives in the sidebar user block; only touch its text span
   // so the icon markup inside the button is never destroyed.
   const logoutLabel = document.querySelector("#logout-btn span");
@@ -1629,8 +1629,46 @@ function renderNodeRow(node) {
 // sections always visible, no dropdown/accordion). The redundant "Group"
 // column is gone because the group is now the section header. The search box
 // and the group filter narrow this single view.
+// Summary cards at the top of the Devices page. Uses the same status values
+// as the table's Status column (Oxidized status, with the DB fallback).
+function renderDeviceStats() {
+  const nodes = allNodes || [];
+  let success = 0;
+  let failed = 0;
+  let notConnected = 0;
+  nodes.forEach((node) => {
+    const status = oxidizedStatus[node.name];
+    const value = String(
+      (status && (status.status || status.last_status)) || "",
+    ).toLowerCase();
+    if (value === "success" || value === "successful") success += 1;
+    else if (value === "failed" || value === "error") failed += 1;
+    else notConnected += 1;
+  });
+  const set = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  const total = nodes.length;
+  const groups = (allGroups || []).length;
+  set("stat-total", String(total));
+  set("stat-groups", `${groups} ${groups === 1 ? "group" : "groups"}`);
+  set("stat-success", String(success));
+  set(
+    "stat-success-rate",
+    total ? `${Math.round((success / total) * 100)}% of devices` : "No devices yet",
+  );
+  set("stat-problem", String(failed + notConnected));
+  set("stat-problem-detail", `${failed} failed · ${notConnected} not connected`);
+  const problemCard = document.getElementById("stat-problem");
+  if (problemCard) {
+    problemCard.classList.toggle("stat-value-alert", failed + notConnected > 0);
+  }
+}
+
 function renderDevices() {
   closeAllActionMenus();
+  renderDeviceStats();
   if (deviceAccordionActive && currentPanelDevice) {
     renderDevicePanelHeader(currentPanelDevice);
   }
@@ -2704,12 +2742,14 @@ function renderBackupIntervalSummary() {
   const { lastRun, nextRun } = estimateBackupRuns();
   const lastEl = document.getElementById("schedule-last-run");
   if (lastEl) lastEl.textContent = lastRun ? formatScheduleTime(lastRun) : "No backup yet";
-  const nextEl = document.getElementById("schedule-next-run");
-  if (nextEl) {
-    if (!backupIntervalMinutes || !nextRun) nextEl.textContent = "-";
-    else if (nextRun <= Date.now()) nextEl.textContent = "Due now";
-    else nextEl.textContent = `≈ ${formatScheduleTime(nextRun)}`;
+  let nextText = "-";
+  if (backupIntervalMinutes && nextRun) {
+    nextText = nextRun <= Date.now() ? "Due now" : `≈ ${formatScheduleTime(nextRun)}`;
   }
+  const nextEl = document.getElementById("schedule-next-run");
+  if (nextEl) nextEl.textContent = nextText;
+  const statNext = document.getElementById("stat-next-run");
+  if (statNext) statNext.textContent = nextText === "-" ? "Next run unknown" : `Next run: ${nextText}`;
 
   document.querySelectorAll("[data-interval-preset]").forEach((chip) => {
     chip.classList.toggle(

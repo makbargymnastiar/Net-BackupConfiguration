@@ -11,19 +11,16 @@
   </head>
   <body>
     <div class="container">
-      <div class="header">
-        <div class="header-left">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg>
           </span>
-          <h1 id="title">Oxidized</h1>
-          <p id="subtitle">
-            Manage and monitor network device backup configurations in real-time
-          </p>
+          <span class="sidebar-brand-text">
+            <strong id="title">Oxidized</strong>
+            <small id="subtitle">Config Backup Manager</small>
+          </span>
         </div>
-      </div>
-
-      <aside class="sidebar">
         <div class="sidebar-menu">
           <div class="sidebar-nav-block">
           <div class="sidebar-section-label">Overview</div>
@@ -366,23 +363,22 @@
             <main class="main-content">
             <!-- Node list -->
             <div id="nodes" class="tab-content active">
-              <div class="mb-15 tab-header">
-                <svg class="icon tab-header-icon" viewBox="0 0 24 24">
-                  <rect x="3" y="3" width="7" height="7" rx="1" />
-                  <rect x="14" y="3" width="7" height="7" rx="1" />
-                  <rect x="3" y="14" width="7" height="7" rx="1" />
-                  <rect x="14" y="14" width="7" height="7" rx="1" />
-                </svg>
-                <div class="tab-header-text">
-                  <h2 class="tab-header-title">Devices</h2>
-                  <p class="sublabel">
-                    Overview of all registered network devices and their backup
-                    status.
-                  </p>
+              <div class="page-head">
+                <div class="tab-header">
+                  <svg class="icon tab-header-icon" viewBox="0 0 24 24">
+                    <rect x="3" y="3" width="7" height="7" rx="1" />
+                    <rect x="14" y="3" width="7" height="7" rx="1" />
+                    <rect x="3" y="14" width="7" height="7" rx="1" />
+                    <rect x="14" y="14" width="7" height="7" rx="1" />
+                  </svg>
+                  <div class="tab-header-text">
+                    <h2 class="tab-header-title">Devices</h2>
+                    <p class="sublabel">
+                      Backup status of every registered network device.
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <div class="toolbar-header-row">
-                <div class="flex-row-gap">
+                <div class="page-head-actions">
                   <button
                     class="btn"
                     onclick="refreshOxidizedStatus()"
@@ -413,36 +409,25 @@
                     >
                   </button>
                 </div>
-                <div class="restart-status" id="restart-status" hidden></div>
-                <div class="text-muted-right">
-                  <div class="inline-group">
-                    <div>
-                      <div id="scheduler-summary">
-                        Auto Backup:
-                        <span id="scheduler-summary-display"
-                          ><span
-                            class="skeleton skeleton-inline w-60"
-                          ></span
-                        ></span>
-                      </div>
-                      <div class="text-xs-muted">
-                        Managed in Settings &rsaquo; Scheduler
-                      </div>
-                    </div>
-                    <button
-                      class="btn btn-icon pad-sm-x8"
-                      onclick="switchTab('scheduler', event)"
-                      title="Open Scheduler"
-                    >
-                      <svg class="icon" viewBox="0 0 24 24">
-                        <circle cx="12" cy="13" r="8" />
-                        <polyline points="12 9 12 13 15 15" />
-                        <path d="M9 1h6" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
               </div>
+              <div class="restart-status" id="restart-status" hidden></div>
+
+              <!-- Summary cards, filled by renderDeviceStats() -->
+              <div class="stat-grid" id="device-stats">
+                <div class="stat-card">
+                  <span class="stat-head"><span class="stat-icon stat-icon-total"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span><span class="stat-label">Total devices</span></span><span class="stat-body"><strong class="stat-value" id="stat-total">-</strong><span class="stat-sub" id="stat-groups">&nbsp;</span></span>
+                </div>
+                <div class="stat-card">
+                  <span class="stat-head"><span class="stat-icon stat-icon-success"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span class="stat-label">Backup success</span></span><span class="stat-body"><strong class="stat-value" id="stat-success">-</strong><span class="stat-sub" id="stat-success-rate">&nbsp;</span></span>
+                </div>
+                <div class="stat-card">
+                  <span class="stat-head"><span class="stat-icon stat-icon-failed"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></span><span class="stat-label">Failed / not connected</span></span><span class="stat-body"><strong class="stat-value" id="stat-problem">-</strong><span class="stat-sub" id="stat-problem-detail">&nbsp;</span></span>
+                </div>
+                <button type="button" class="stat-card stat-card-link" onclick="switchTab('scheduler', {currentTarget: document.getElementById('tab-scheduler')})" title="Open backup schedule">
+                  <span class="stat-head"><span class="stat-icon stat-icon-schedule"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 1h6"/></svg></span><span class="stat-label">Auto backup</span></span><span class="stat-body"><strong class="stat-value stat-value-sm" id="scheduler-summary-display">-</strong><span class="stat-sub" id="stat-next-run">&nbsp;</span></span>
+                </button>
+              </div>
+
               <!-- Search and Filter Bar -->
               <div class="search-filter-bar">
                 <input
