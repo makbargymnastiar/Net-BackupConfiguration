@@ -3287,11 +3287,13 @@ textarea#cfg-yaml-editor {
   border-radius: 7px;
   border-color: var(--ds-primary);
   background: var(--ds-primary);
+  color: #fff;
   font-size: 12.5px;
 }
 .btn-row-primary:hover {
   background: var(--ds-primary-hover);
   border-color: var(--ds-primary-hover);
+  color: #fff;
   box-shadow: none;
   transform: none;
 }
@@ -3544,4 +3546,23 @@ tbody tr:hover {
   outline: none;
   border-color: var(--ds-primary);
   box-shadow: var(--ds-focus);
+}
+
+
+/* Compare: wrap long config lines instead of scrolling sideways. The old and
+   new row with the same index get the same height from
+   equalizeDiffRowHeights() in dashboard.js, so both sides stay aligned. */
+.diff-pane-body {
+  overflow-x: hidden;
+}
+.diff-line-row {
+  width: 100%;
+  height: auto;
+  flex: 0 0 auto;
+}
+.diff-line-cell {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

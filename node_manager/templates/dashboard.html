@@ -24,7 +24,7 @@
           </span>
         </div>
 
-        <nav class="tw:flex tw:items-center tw:gap-1 tw:lg:flex-1 tw:lg:flex-col tw:lg:items-stretch tw:lg:gap-0.5 tw:lg:overflow-y-auto" aria-label="Main">
+        <nav class="tw:flex tw:items-center tw:gap-1 tw:lg:flex-1 tw:lg:flex-col tw:lg:items-stretch tw:lg:gap-0.5 tw:lg:overflow-y-auto tw:[scrollbar-width:thin]" aria-label="Main">
           <p class="tw:hidden tw:px-3 tw:pb-1 tw:text-[11px] tw:font-semibold tw:tracking-wider tw:text-slate-400 tw:uppercase tw:lg:block">Overview</p>
           <button class="tab sidebar-item nav-item active" onclick="switchTab('nodes', event)" id="tab-nodes">
             <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -50,10 +50,20 @@
           </button>
 
           <p class="tw:hidden tw:px-3 tw:pt-5 tw:pb-1 tw:text-[11px] tw:font-semibold tw:tracking-wider tw:text-slate-400 tw:uppercase tw:lg:block">Settings</p>
-          <button class="tab sidebar-item nav-item" onclick="switchTab('config', event); switchConfigTab('basic');" id="tab-config">
+          <button class="tab sidebar-item nav-item" onclick="openConfigSection('basic', event)" id="tab-config">
             <svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
             <span id="tab-config-label">Oxidized Config</span>
           </button>
+          <!-- Config sections; shown in the rail while Oxidized Config is open
+               (the same sections are also tabs at the top of that page). -->
+          <div class="config-subnav" id="config-subnav">
+            <button type="button" class="nav-subitem active" data-cfg-tab="basic" onclick="openConfigSection('basic')">Basic Info</button>
+            <button type="button" class="nav-subitem" data-cfg-tab="ssh" onclick="openConfigSection('ssh')">SSH Settings</button>
+            <button type="button" class="nav-subitem" data-cfg-tab="output" onclick="openConfigSection('output')">Output</button>
+            <button type="button" class="nav-subitem" data-cfg-tab="vars" onclick="openConfigSection('vars')">Vars</button>
+            <button type="button" class="nav-subitem" data-cfg-tab="yaml" onclick="openConfigSection('yaml')">YAML Editor</button>
+            <button type="button" class="nav-subitem" data-cfg-tab="versions" onclick="openConfigSection('versions')">Version History</button>
+          </div>
           <button class="tab sidebar-item nav-item" onclick="switchTab('models', event)" id="tab-models">
             <svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/></svg>
             <span id="tab-models-label">Models</span>

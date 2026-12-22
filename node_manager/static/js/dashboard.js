@@ -309,6 +309,8 @@ function switchTab(tabName, ev) {
 
   const content = document.getElementById(tabName);
   if (content) content.classList.add("active");
+  const configSubnav = document.getElementById("config-subnav");
+  if (configSubnav) configSubnav.classList.toggle("is-open", tabName === "config");
 
   const evt = ev || window.event;
   const clicked = evt && evt.currentTarget ? evt.currentTarget : null;
@@ -2420,7 +2422,39 @@ function renderSplitDiff(lines) {
   document.getElementById("diff-new-content").innerHTML =
     newHtml || '<div class="diff-empty">No content</div>';
   renderDiffStats();
+  equalizeDiffRowHeights();
 }
+
+// Long lines wrap in the Compare panes, so a row can be taller on one side.
+// Give each old/new pair the height of the taller one to keep them aligned.
+function equalizeDiffRowHeights() {
+  const oldRows = document.querySelectorAll("#diff-old-content .diff-line-row");
+  const newRows = document.querySelectorAll("#diff-new-content .diff-line-row");
+  const count = Math.min(oldRows.length, newRows.length);
+  for (let i = 0; i < count; i += 1) {
+    oldRows[i].style.height = "";
+    newRows[i].style.height = "";
+  }
+  // Read every height first, then write, so the browser lays out only once.
+  const pairs = [];
+  for (let i = 0; i < count; i += 1) {
+    pairs.push([oldRows[i].offsetHeight, newRows[i].offsetHeight]);
+  }
+  pairs.forEach(([oldHeight, newHeight], i) => {
+    if (oldHeight === newHeight) return;
+    const height = `${Math.max(oldHeight, newHeight)}px`;
+    oldRows[i].style.height = height;
+    newRows[i].style.height = height;
+  });
+}
+
+let diffResizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(diffResizeTimer);
+  diffResizeTimer = setTimeout(() => {
+    if (document.querySelector("#diff-old-content .diff-line-row")) equalizeDiffRowHeights();
+  }, 150);
+});
 
 function jumpToDiffTarget(kind) {
   const oldPane = document.getElementById("diff-old-content");
@@ -4035,6 +4069,12 @@ function loadModelsToSelect(selectId) {
 
 // ============ Oxidized Info ============
 // ============ Config Manager ============
+// Opens Oxidized Config at one section (from the rail or its sub-items).
+function openConfigSection(section, ev) {
+  switchTab("config", { currentTarget: document.getElementById("tab-config") });
+  switchConfigTab(section);
+}
+
 function switchConfigTab(tabName) {
   // Sembunyikan semua content Config
   document.querySelectorAll(".config-tab-content").forEach((content) => {
