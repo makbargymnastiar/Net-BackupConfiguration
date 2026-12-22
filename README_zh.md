@@ -117,6 +117,7 @@ oxidized-node-manager/
 ├── docker-compose.yml            # Docker Compose 配置
 ├── nginx-proxy.conf              # Nginx 反向代理配置（含 gzip）
 ├── package_deploy.sh            # 一键部署脚本
+├── scripts/build-css.sh        # 构建 Tailwind CSS（无需 Node.js）
 ├── .env.template                # 环境变量模板
 │
 ├── node_manager/                # Flask Web 应用
@@ -144,8 +145,11 @@ oxidized-node-manager/
 │   │   ├── activity_log_service.py # Activity Log 文件（保留 7 天）
 │   │   └── notification_service.py # 发送备份通知
 │   ├── static/                  # 静态资源（v1.2.0 重构）
+│   │   ├── src/                 # Tailwind 源文件（修改这里）
+│   │   │   ├── app.css          # Tailwind 入口、主题与组件
+│   │   │   └── legacy.css       # 尚未迁移页面的旧样式
 │   │   ├── css/
-│   │   │   ├── dashboard.css
+│   │   │   ├── app.css          # 构建产物（运行 scripts/build-css.sh）
 │   │   │   ├── login.css
 │   │   │   └── force_change_password.css
 │   │   └── js/

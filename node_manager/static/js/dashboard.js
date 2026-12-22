@@ -122,12 +122,12 @@ function updateUI() {
 
   // Tabs
   if (document.getElementById("tab-nodes-label"))
-    document.getElementById("tab-nodes-label").textContent = "Device";
+    document.getElementById("tab-nodes-label").textContent = "Devices";
   if (document.getElementById("tab-add-node-label"))
     document.getElementById("tab-add-node-label").textContent =
       "Add Device";
   if (document.getElementById("tab-import-label"))
-    document.getElementById("tab-import-label").textContent = "Import";
+    document.getElementById("tab-import-label").textContent = "Import Devices";
   if (document.getElementById("tab-users-label"))
     document.getElementById("tab-users-label").textContent = "Users";
   if (document.getElementById("tab-credentials-label"))
@@ -136,7 +136,7 @@ function updateUI() {
   if (document.getElementById("tab-models-label"))
     document.getElementById("tab-models-label").textContent = "Models";
   if (document.getElementById("tab-config-label"))
-    document.getElementById("tab-config-label").textContent = "Settings";
+    document.getElementById("tab-config-label").textContent = "Oxidized Config";
 
   // Nodes table headers
   if (document.getElementById("th-name"))
@@ -356,60 +356,9 @@ function switchTab(tabName, ev) {
 }
 
 // ============ Top-nav dropdowns (Settings > Scheduler / Models / Config / Users) ============
-function toggleSidebarDropdown(key, ev) {
-  if (ev) {
-    ev.stopPropagation();
-    ev.preventDefault();
-  }
-  const submenu = document.getElementById("submenu-" + key);
-  if (!submenu) return;
-  const toggleBtn =
-    (ev && ev.currentTarget) ||
-    document.getElementById("tab-" + key + "-toggle");
-  // Close sibling dropdowns at the same level so only one flyout shows.
-  const parent = submenu.parentElement;
-  if (parent) {
-    parent
-      .querySelectorAll(":scope > .sidebar-item-group > .sidebar-submenu.open")
-      .forEach((sib) => {
-        if (sib !== submenu) {
-          sib.classList.remove("open");
-          const bt = sib.parentElement.querySelector(
-            ":scope > .sidebar-dropdown-toggle",
-          );
-          if (bt) {
-            bt.classList.remove("open");
-            bt.classList.remove("active");
-          }
-        }
-      });
-  }
-  const isOpen = submenu.classList.toggle("open");
-  if (toggleBtn) {
-    toggleBtn.classList.toggle("open", isOpen);
-    // Collapsing the dropdown must restore the toggle's normal color — the
-    // blue .active highlight (added by switchTab for the current tab's group)
-    // is only kept while the dropdown is open.
-    if (!isOpen) toggleBtn.classList.remove("active");
-  }
-}
-
 // Sidebar UX polish, applied once at startup:
 // - icon-less leaf items get a small bullet marker via .sidebar-leaf so the
 //   nested list stays readable; items with icons already align on their own.
-function markSidebarLeafItems() {
-  document
-    .querySelectorAll(".sidebar-submenu .sidebar-subitem")
-    .forEach((item) => {
-      if (
-        !item.classList.contains("sidebar-dropdown-toggle") &&
-        !item.querySelector(".icon")
-      ) {
-        item.classList.add("sidebar-leaf");
-      }
-    });
-}
-
 // ============ Row action overflow menu (Device table "[ Backup ]  ⋮") ============
 // Menus are portaled to <body> with position:fixed while open, so they are
 // never clipped by a scrolling/overflow table container. closeAllActionMenus()
@@ -1662,7 +1611,7 @@ function renderDeviceStats() {
   set("stat-problem-detail", `${failed} failed · ${notConnected} not connected`);
   const problemCard = document.getElementById("stat-problem");
   if (problemCard) {
-    problemCard.classList.toggle("stat-value-alert", failed + notConnected > 0);
+    problemCard.classList.toggle("is-alert", failed + notConnected > 0);
   }
 }
 
@@ -4101,6 +4050,11 @@ function switchConfigTab(tabName) {
   }
 
   content.classList.add("active");
+  document.querySelectorAll("[data-cfg-tab]").forEach((tab) => {
+    const selected = tab.dataset.cfgTab === tabName;
+    tab.classList.toggle("active", selected);
+    tab.setAttribute("aria-selected", selected ? "true" : "false");
+  });
 
   // Load data
   if (tabName === "groups") {
@@ -4966,7 +4920,10 @@ switchTab = function (tab, ev) {
 fetch("/api/user-info")
   .then((r) => r.json())
   .then((data) => {
-    document.getElementById("usernameBtn").textContent = data.username;
+    const userBtn = document.getElementById("usernameBtn");
+    userBtn.textContent = data.username;
+    // Initial shown in the avatar circle (CSS ::before reads data-initial).
+    userBtn.dataset.initial = String(data.username || "?").charAt(0).toUpperCase();
     window.currentUserRole = data.role || "user";
     applyRoleBasedVisibility();
   });
@@ -4983,7 +4940,6 @@ document.addEventListener("keydown", (e) => {
 updateUI();
 bindDiffScrollSync();
 initPasswordToggleIcons();
-markSidebarLeafItems();
 restoreActiveTab();
 loadModels();
 loadBackupInterval();

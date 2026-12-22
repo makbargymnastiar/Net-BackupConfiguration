@@ -208,9 +208,9 @@ body {
   color: var(--text-primary);
   overflow: hidden;
 }
-/* Full-width, full-height app shell: Sidebar | Main Column | Right Panel.
-   Each column manages its own scrolling, so the page itself never scrolls. */
-.container {
+/* Full-width,
+full-height app shell: Sidebar | Main Column | Right Panel.
+   Each column manages its own scrolling {
   display: grid;
   grid-template-columns: 240px 1fr;
   grid-template-rows: auto 1fr;
@@ -220,17 +220,6 @@ body {
   width: 100%;
   height: 100vh;
 }
-.header {
-  grid-area: header;
-  background: var(--bg-header);
-  padding: 14px 24px;
-  box-shadow: var(--shadow-sm);
-  border-bottom: 1px solid var(--border-color);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-shrink: 0;
-}
 /* Row below the (now full-width) header: sidebar | main-column | right-panel */
 .layout {
   grid-area: layout;
@@ -239,51 +228,6 @@ body {
   flex: 1;
   min-height: 0;
   width: 100%;
-}
-.header-left h1 {
-  color: var(--primary-dark);
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-}
-.header-left p {
-  color: var(--text-secondary);
-  font-size: 12.5px;
-  margin-top: 2px;
-}
-.header-right {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-.user-info {
-  text-align: right;
-  margin-right: 12px;
-}
-.user-info p {
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 13px;
-}
-.username-btn {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: var(--text-inverse);
-  cursor: pointer;
-  font-size: 13px;
-  font-weight: 500;
-  padding: 6px 16px;
-  border-radius: var(--radius-md);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  backdrop-filter: blur(8px);
-  height: 36px;
-  box-sizing: border-box;
-}
-.username-btn:hover {
-  background: rgba(245, 158, 11, 0.15);
-  border-color: rgba(245, 158, 11, 0.5);
-  transform: translateY(-1px);
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.2);
 }
 .btn {
   background: var(--primary-light);
@@ -387,10 +331,10 @@ body {
 /* ============ App shell columns: Sidebar | Main Column | Right Panel ============ */
 /* Sidebar is a FULL-HEIGHT column: [scrollable nav menu] + [user block pinned
    at the bottom]. It stretches the entire layout row (viewport minus header)
-   so it no longer stops half-way, and its nav area scrolls on its own when
+   so it no longer stops half-way,
+and its nav area scrolls on its own when
    there are more items than fit while the user block stays put. Styled with a
-   deep-navy gradient that matches the header for a cohesive, modern shell. */
-.sidebar {
+   deep-navy gradient that matches the header for a cohesive {
   grid-area: sidebar;
   flex-shrink: 0;
   display: flex;
@@ -408,191 +352,12 @@ body {
   top: 0;
   z-index: 40;
 }
-.sidebar-menu {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 4px;
-  flex: 1 1 auto;
-  min-width: 0;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-/* Each nav cluster (Overview / Backup) is its own block so the two blocks
-   spread to the top and bottom of the rail instead of the content hanging
-   in the middle with a void below it. */
-.sidebar-nav-block {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  width: 100%;
-}
-/* Section labels (Overview / Backup) head each group in the vertical rail. */
-.sidebar-section-label {
-  display: block;
-  padding: 14px 12px 6px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-/* User block pinned at the bottom of the vertical rail. */
-.sidebar-user {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  margin-top: var(--space-4);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border-color);
-}
-.sidebar-user .user-info {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  text-align: left;
-  margin: 0;
-}
-.sidebar-user .user-info p {
-  display: block;
-  color: var(--text-secondary);
-  font-size: 12.5px;
-}
-.sidebar-user .username-btn {
-  height: 38px;
-  width: 100%;
-  padding: 0 14px;
-  border-radius: var(--radius-md);
-  background: var(--bg-card-hover);
-  border: 1px solid var(--border-color);
-  color: var(--text-primary);
-  font-weight: 600;
-  backdrop-filter: none;
-}
-.sidebar-user .username-btn:hover {
-  background: var(--primary-soft);
-  border-color: var(--primary-light);
-  color: var(--primary);
-  box-shadow: none;
-  transform: none;
-}
-.sidebar-logout-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 38px;
-  width: 100%;
-  padding: 0 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.18s;
-}
-.sidebar-logout-btn .icon {
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
-}
-.sidebar-logout-btn:hover {
-  color: var(--danger-fg);
-  border-color: var(--danger);
-  background: var(--danger-light);
-}
-/* User dropdown: Logout / Change Password are hidden until the admin button
-   is clicked, then a small menu opens upward (the block sits at the bottom). */
-.user-menu-wrap {
+////* User dropdown: Logout / Change Password are hidden until the admin button
+   is clicked {
   position: relative;
   width: 100%;
 }
-.user-menu {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  display: none;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  z-index: 60;
-}
-.user-menu.open {
-  display: flex;
-}
-.user-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 10px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-primary);
-  text-align: left;
-}
-.user-menu-item:hover {
-  background: var(--bg-card-hover);
-}
-.user-menu-item .icon {
-  width: 16px;
-  height: 16px;
-}
-.user-menu-item.user-menu-danger {
-  color: var(--danger);
-}
-.user-menu-item.user-menu-danger:hover {
-  background: var(--danger-soft);
-}
-/* Top-level nav items (full-width rows in the rail). */
-.sidebar-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  height: 44px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  border-bottom: none;
-  border-left: none;
-  white-space: nowrap;
-  color: var(--text-secondary);
-  font-size: 14px;
-  font-weight: 500;
-  text-align: left;
-}
-.sidebar-item:hover {
-  color: var(--primary);
-  background: var(--bg-card-hover);
-}
-.sidebar-item.active {
-  color: var(--primary);
-  background: var(--primary-soft);
-  box-shadow: none;
-}
-.sidebar-item .icon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-
+/
 /* Middle column: scrollable content, takes up the remaining width */
 .main-column {
   flex: 1;
@@ -825,313 +590,7 @@ body {
 .device-row-active td:first-child {
   box-shadow: inset 3px 0 0 var(--primary-light);
 }
-/* ---------- Notifications ---------- */
-.notif-form {
-  display: grid;
-  gap: 16px;
-  max-width: 920px;
-}
-.notif-card {
-  padding: 18px 20px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-sm);
-}
-.notif-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-.notif-card-title {
-  margin: 0 0 10px;
-  color: var(--text-primary);
-  font-size: 15px;
-}
-.notif-card-head .notif-card-title {
-  margin: 0;
-}
-.notif-events {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 4px 18px;
-}
-.notif-check {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 6px 0;
-  cursor: pointer;
-}
-.notif-check input {
-  margin-top: 3px;
-}
-.notif-check strong,
-.notif-check small {
-  display: block;
-}
-.notif-check small {
-  margin-top: 2px;
-  color: var(--text-secondary);
-  line-height: 1.45;
-}
-.notif-channel-picker {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
-}
-.notif-channel-tile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  color: var(--text-primary);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.notif-channel-tile:hover {
-  border-color: var(--primary-light);
-}
-.notif-channel-tile.selected {
-  border-color: var(--primary-light);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-.notif-brand-icon {
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
-}
-.notif-channel-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-.notif-channel-text small {
-  color: var(--text-secondary);
-  font-size: 12px;
-}
-.notif-status-pill {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 700;
-}
-.notif-status-pill.is-active {
-  background: var(--success-light);
-  color: var(--success-fg);
-}
-.notif-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.notif-channel-panel.is-disabled .form-group,
-.notif-channel-panel.is-disabled .notif-message {
-  opacity: 0.6;
-}
-.notif-span-2 {
-  grid-column: 1 / -1;
-}
-.notif-card .form-group small {
-  color: var(--text-secondary);
-}
-.notif-message {
-  display: grid;
-  gap: 8px;
-  margin-top: 6px;
-}
-.notif-message label {
-  color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 600;
-}
-.notif-message textarea {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 13px;
-  line-height: 1.5;
-  resize: vertical;
-}
-.notif-template-tools {
-  display: grid;
-  gap: 10px;
-}
-.notif-placeholders {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.notif-placeholders > span:not(.notif-tools-label) {
-  display: contents;
-}
-.notif-tools-label {
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-}
-.notif-chip {
-  padding: 2px 8px;
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
-  background: #f8fafc;
-  color: var(--primary);
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 12px;
-  cursor: pointer;
-}
-.notif-chip:hover {
-  background: var(--primary-soft);
-}
-.notif-link {
-  margin-left: auto;
-  border: 0;
-  background: none;
-  color: var(--primary);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.notif-preview {
-  display: grid;
-  gap: 6px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: #f8fafc;
-  border: 1px dashed var(--border-color);
-}
-.notif-preview-subject {
-  font-weight: 700;
-  color: var(--text-primary);
-  font-size: 13px;
-}
-.notif-preview-body {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 1.5;
-}
-.notif-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-/* ---------- Backup Schedule ---------- */
-.schedule-layout {
-  display: grid;
-  gap: 16px;
-  max-width: 920px;
-}
-.schedule-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
-}
-.schedule-stat {
-  display: grid;
-  gap: 4px;
-  padding: 14px 16px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-sm);
-}
-.schedule-stat-label {
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-}
-.schedule-stat-value {
-  color: var(--text-primary);
-  font-size: 18px;
-}
-.schedule-card {
-  padding: 18px 20px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-sm);
-}
-.schedule-card-title {
-  margin: 0 0 12px;
-  color: var(--text-primary);
-  font-size: 15px;
-}
-.schedule-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.schedule-chip {
-  padding: 7px 14px;
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
-  background: var(--bg-card);
-  color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.schedule-chip:hover {
-  border-color: var(--primary-light);
-}
-.schedule-chip.active {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-.schedule-custom {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 14px;
-}
-.schedule-custom label {
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 600;
-}
-.schedule-custom input {
-  width: 110px;
-}
-.schedule-custom input,
-.schedule-custom select {
-  padding: 7px 10px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-}
-.schedule-note {
-  margin: 12px 0 0;
-  color: var(--text-secondary);
-  font-size: 12px;
-  line-height: 1.5;
-}
-.schedule-actions {
-  margin-top: 14px;
-}
-.right-panel-action-hidden {
+/.right-panel-action-hidden {
   display: none;
 }
 .right-panel-action[hidden] {
@@ -1748,15 +1207,6 @@ button.diff-stat:hover {
 #action-detail-panel.panel-diff-mode #diffPaneContainer {
   font-size: 11px;
 }
-
-/* Sidebar dropdown groups (Settings > Scheduler / Backup Models / Import / Config / Users / Logout) */
-.sidebar-item-group {
-  display: flex;
-  flex-direction: column;
-  align-self: stretch;
-  width: 100%;
-  position: relative;
-}
 .icon.chevron {
   width: 14px;
   height: 14px;
@@ -1765,28 +1215,7 @@ button.diff-stat:hover {
   opacity: 0.6;
   transition: transform 0.2s ease;
 }
-.sidebar-dropdown-toggle.open .icon.chevron {
-  transform: rotate(180deg);
-  opacity: 1;
-}
-/* Inline accordion submenu (vertical rail). */
-.sidebar-submenu {
-  display: none;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  margin: 2px 0;
-  padding: 2px 0 2px var(--space-5);
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-}
-.sidebar-submenu.open {
-  display: flex;
-  animation: submenu-reveal 0.16s ease;
-}
-@keyframes submenu-reveal {
+/@keyframes submenu-reveal {
   from {
     opacity: 0;
     transform: translateY(-4px);
@@ -1795,67 +1224,13 @@ button.diff-stat:hover {
     opacity: 1;
     transform: none;
   }
-}
-/* Nested (Config) stays an inline accordion within the flyout. */
-.sidebar-submenu.nested {
-  position: static;
-  min-width: 0;
-  margin: 2px 0 0;
-  padding: 0 0 0 var(--space-5);
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-}
-.sidebar-subitem {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  width: 100%;
-  padding: 8px var(--space-3);
-  border: none;
-  border-left: 3px solid transparent;
-  border-radius: var(--radius-sm);
-  background: none;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  text-align: left;
-  white-space: nowrap;
-  transition: all 0.15s;
-}
-.sidebar-subitem .icon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-.sidebar-subitem:hover {
-  color: var(--primary);
-  background: var(--bg-card-hover);
-}
-.sidebar-subitem.active {
-  color: var(--primary);
-  background: var(--primary-soft);
-  border-left-color: var(--primary);
-  box-shadow: none;
-}
-/* The nested Config dropdown toggle must read exactly like the top-level
-   Settings toggle: same pill radius and height, same hover wash, and none of
-   the leaf-item left-border marker (its 3px border shifted the hover
-   background so the two dropdowns looked different). */
-.sidebar-subitem.sidebar-dropdown-toggle {
+}/* The nested Config dropdown toggle must read exactly like the top-level
+   Settings toggle: same pill radius and height,
+same hover wash {
   height: 44px;
   padding: 0 var(--space-3);
   border-left: none;
   border-radius: var(--radius-md);
-}
-.sidebar-subitem-danger:hover,
-.sidebar-subitem-danger:active {
-  color: var(--danger-fg);
-  background: var(--danger-light);
-  border-left-color: var(--danger);
-  box-shadow: none;
 }
 
 /* Groups tab: each group shown as a card with its devices listed inside */
@@ -2422,31 +1797,8 @@ textarea#cfg-yaml-editor {
   body {
     overflow: auto;
   }
-  .container {
-    height: auto;
-    min-height: 100vh;
-  }
   .layout {
     flex-direction: column;
-    height: auto;
-  }
-  .header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .sidebar {
-    height: auto;
-    flex-wrap: wrap;
-    align-items: center;
-    padding: var(--space-2) var(--space-3);
-    gap: var(--space-2);
-  }
-  .sidebar-menu {
-    height: auto;
-    flex-wrap: wrap;
-  }
-  .sidebar-user {
-    margin-left: auto;
     height: auto;
   }
   .main-column {
@@ -2971,29 +2323,10 @@ textarea#cfg-yaml-editor {
   .full-view-header {
     flex-direction: column;
   }
-}
-
-/* ============ Layout utility classes (renamed from generated u-xxxx hashes for readability) ============ */
-.toolbar-header-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 15px;
-}
-.flex-row-gap {
+}.flex-row-gap {
     display: flex;
     gap: 10px;
     align-items: center;
-}
-.text-muted-right {
-    font-size: 12px;
-    color: var(--text-secondary);
-    text-align: right;
-}
-.inline-group {
-    display: flex;
-    align-items: center;
-    gap: 10px;
 }
 .w-60 {
     width: 60px;
@@ -3840,9 +3173,9 @@ textarea#cfg-yaml-editor {
    ===================================================================== */
 :root {
   /* Muted navy, matching the login page (not a bright blue). */
-  --ds-primary: #2d4f7f;
-  --ds-primary-hover: #233f67;
-  --ds-primary-soft: #eaf0f7;
+  --ds-primary: #3f67a8;
+  --ds-primary-hover: #355589;
+  --ds-primary-soft: #f1f6fc;
   --ds-nav-bg: #13253f;
   --ds-nav-bg-2: #0f1e34;
   --ds-nav-text: #b7c4d6;
@@ -3857,53 +3190,14 @@ textarea#cfg-yaml-editor {
   --ds-surface-2: #f8fafc;
   --ds-danger: #dc2626;
   --ds-danger-soft: #fef2f2;
-  --ds-focus: 0 0 0 3px rgba(45, 79, 127, 0.2);
+  --ds-focus: 0 0 0 3px rgba(63, 103, 168, 0.2);
   /* Older rules above read these; point them at the same palette. */
-  --primary: #2d4f7f;
-  --primary-light: #3a6198;
-  --accent: #2d4f7f;
-  --accent-soft: rgba(45, 79, 127, 0.1);
-  --primary-soft: rgba(45, 79, 127, 0.08);
-  --info-fg: #2d4f7f;
-}
-
-/* ---------- Header ---------- */
-.header {
-  padding: 12px 24px;
-  box-shadow: none;
-}
-.header-left {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 12px;
-  align-items: center;
-}
-.brand-mark {
-  grid-row: span 2;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #2563eb, #1e3a8a);
-  color: #fff;
-}
-.brand-mark svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.header-left h1 {
-  font-size: 19px;
-  color: var(--ds-text);
-}
-.header-left p {
-  margin-top: 0;
-  font-size: 12px;
+  --primary: #3f67a8;
+  --primary-light: #4f7bbf;
+  --accent: #3f67a8;
+  --accent-soft: rgba(63, 103, 168, 0.1);
+  --primary-soft: rgba(63, 103, 168, 0.08);
+  --info-fg: #3f67a8;
 }
 
 /* ---------- Buttons ---------- */
@@ -4016,10 +3310,7 @@ input[type="search"] {
 }
 .form-group input:focus,
 .form-group select:focus,
-.form-group textarea:focus,
-.notif-message textarea:focus,
-.schedule-custom input:focus,
-.schedule-custom select:focus {
+.form-group textarea:focus {
   outline: none;
   border-color: var(--ds-primary);
   box-shadow: var(--ds-focus);
@@ -4175,41 +3466,14 @@ tbody tr:hover {
   font-size: 12.5px;
 }
 
-/* ---------- Cards & surfaces ---------- */
-.notif-card,
-.schedule-card,
-.schedule-stat,
-.notif-channel-tile {
-  border-color: var(--ds-border);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-}
-
-/* ---------- Sidebar ---------- */
-.sidebar-item.active,
-.sidebar-subitem.active {
-  font-weight: 600;
-}
-
 /* ---------- Responsive ---------- */
 /* Medium screens: keep the right panel (it holds the device actions and the
    Activity Log) but make it narrower, instead of hiding it entirely. */
-@media (max-width: 1200px) {
-  .container {
-    grid-template-columns: 200px 1fr;
-  }
-  .sidebar {
-    width: 200px;
-  }
-}
 /* Laptops below 1200px and tablets: show the right panel (device actions +
    Activity Log) under the main content instead of hiding it. */
 @media (max-width: 1200px) {
   body {
     overflow: auto;
-  }
-  .container {
-    height: auto;
-    min-height: 100vh;
   }
   .layout {
     flex-direction: column;
@@ -4253,92 +3517,11 @@ tbody tr:hover {
   }
 }
 /* Phones: the sidebar becomes a horizontal, scrollable menu bar. */
-@media (max-width: 768px) {
-  .container {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      "sidebar"
-      "layout";
-  }
-  .header {
-    padding: 10px 16px;
-  }
-  .header-left p {
-    display: none;
-  }
-  .brand-mark {
-    width: 32px;
-    height: 32px;
-    grid-row: auto;
-  }
-  .sidebar {
-    width: auto;
-    height: auto;
-    flex-direction: row;
-    align-items: center;
-    padding: 8px 12px;
-    flex-wrap: nowrap;
-    border-right: 0;
-    border-bottom: 1px solid var(--ds-border);
-    overflow-x: auto;
-  }
-  .sidebar-menu,
-  .sidebar-nav-block,
-  .sidebar-item-group {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 4px;
-    height: auto;
-  }
-  .sidebar-section-label {
-    display: none;
-  }
-  .sidebar-item,
-  .sidebar-subitem {
-    width: auto;
-    white-space: nowrap;
-    padding: 8px 12px;
-  }
-  .sidebar-submenu {
-    position: absolute;
-    top: 100%;
-    left: 0;
-    z-index: 50;
-    min-width: 220px;
-    padding: 6px;
-    border: 1px solid var(--ds-border);
-    border-radius: 10px;
-    background: var(--ds-surface);
-    box-shadow: var(--shadow-lg);
-  }
-  .sidebar-item-group {
-    position: relative;
-  }
-  .sidebar-submenu .sidebar-item-group,
-  .sidebar-submenu.nested {
-    position: static;
-    flex-direction: column;
-    align-items: stretch;
-    box-shadow: none;
-    border: 0;
-  }
-  .sidebar-user {
-    margin-left: auto;
-    border-top: 0;
-    padding: 0;
-  }
-  .content {
+@media (max-width: 768px) {  .content {
     padding: 16px;
   }
   .tab-header {
     align-items: flex-start;
-  }
-  .notif-channel-picker,
-  .schedule-stats {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -4361,347 +3544,4 @@ tbody tr:hover {
   outline: none;
   border-color: var(--ds-primary);
   box-shadow: var(--ds-focus);
-}
-.notif-check strong {
-  font-size: 14px;
-}
-
-
-/* =====================================================================
-   Layout (v3): dark navigation rail with the brand on top, no separate
-   header bar, a page header with actions on the right and summary cards
-   on the Devices page.
-   ===================================================================== */
-.container {
-  grid-template-columns: 248px minmax(0, 1fr);
-  grid-template-rows: 1fr;
-  grid-template-areas: "sidebar layout";
-  background: #f4f6f9;
-}
-.layout {
-  background: #f4f6f9;
-}
-.content {
-  background: #f4f6f9;
-  padding: 24px 28px;
-}
-
-/* ---------- Navigation rail ---------- */
-.sidebar {
-  width: 248px;
-  padding: 0 12px 14px;
-  background: linear-gradient(180deg, var(--ds-nav-bg) 0%, var(--ds-nav-bg-2) 100%);
-  border-right: 0;
-  color: var(--ds-nav-text);
-}
-.sidebar-brand {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 18px 8px 16px;
-  margin-bottom: 6px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-}
-.sidebar-brand .brand-mark {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #4a74ad, #2d4f7f);
-  color: #fff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-}
-.sidebar-brand .brand-mark svg {
-  width: 19px;
-  height: 19px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.sidebar-brand-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.2;
-}
-.sidebar-brand-text strong {
-  color: #fff;
-  font-size: 16px;
-  letter-spacing: -0.01em;
-}
-.sidebar-brand-text small {
-  color: #8496ae;
-  font-size: 11.5px;
-}
-.sidebar-section-label {
-  color: #6f819a;
-  padding: 16px 12px 6px;
-}
-.sidebar .sidebar-item,
-.sidebar .sidebar-subitem {
-  color: var(--ds-nav-text);
-  background: transparent;
-  border-radius: 8px;
-}
-.sidebar .sidebar-item {
-  height: 40px;
-}
-.sidebar .sidebar-item:hover,
-.sidebar .sidebar-subitem:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
-}
-.sidebar .sidebar-item.active,
-.sidebar .sidebar-subitem.active {
-  background: rgba(141, 176, 221, 0.16);
-  color: var(--ds-nav-active);
-  box-shadow: inset 3px 0 0 var(--ds-nav-accent);
-}
-.sidebar .sidebar-item .icon,
-.sidebar .sidebar-subitem .icon {
-  color: inherit;
-  opacity: 0.9;
-}
-.sidebar .sidebar-submenu {
-  border-left: 1px solid rgba(255, 255, 255, 0.08);
-  margin-left: 20px;
-  padding-left: 6px;
-}
-.sidebar-user {
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-}
-.sidebar .username-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #e6edf6;
-}
-.sidebar .username-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow: none;
-}
-
-/* ---------- Page header ---------- */
-.page-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 18px;
-}
-.page-head .tab-header {
-  margin-bottom: 0;
-}
-.page-head-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.tab-header-title {
-  font-size: 20px;
-  letter-spacing: -0.01em;
-}
-
-/* ---------- Summary cards ---------- */
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 18px;
-}
-.stat-card {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
-  padding: 14px 16px;
-  border: 1px solid var(--ds-border);
-  border-radius: 12px;
-  background: var(--ds-surface);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  text-align: left;
-  font: inherit;
-  color: inherit;
-}
-.stat-card-link {
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.stat-card-link:hover {
-  border-color: #b9c7da;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-}
-.stat-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.stat-icon {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  border-radius: 8px;
-}
-.stat-icon .icon {
-  width: 16px;
-  height: 16px;
-}
-.stat-icon-total {
-  background: #eaf0f7;
-  color: #2d4f7f;
-}
-.stat-icon-success {
-  background: #e6f4ec;
-  color: #1f7a4a;
-}
-.stat-icon-failed {
-  background: #fbeaea;
-  color: #b4383a;
-}
-.stat-icon-schedule {
-  background: #f3eee3;
-  color: #8a6420;
-}
-.stat-body {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.stat-label {
-  overflow: hidden;
-  color: var(--ds-text-2);
-  font-size: 12.5px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.stat-value {
-  color: var(--ds-text);
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.15;
-}
-.stat-value-sm {
-  font-size: 20px;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-.stat-value-alert {
-  color: #b4383a;
-}
-.stat-sub {
-  overflow: hidden;
-  color: var(--ds-text-3);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* ---------- Surfaces on the grey canvas ---------- */
-.search-filter-bar {
-  margin-bottom: 16px;
-}
-#nodeSearch,
-#nodeGroupFilter {
-  background: var(--ds-surface);
-}
-.group-section {
-  background: var(--ds-surface);
-}
-.right-panel {
-  background: var(--ds-surface);
-  border-left: 1px solid var(--ds-border);
-}
-
-@media (max-width: 1200px) {
-  .container {
-    grid-template-columns: 210px minmax(0, 1fr);
-  }
-  .sidebar {
-    width: 210px;
-  }
-  .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 768px) {
-  .container {
-    /* minmax(0, 1fr): a wide table must scroll inside its card instead of
-       stretching the whole page past the screen. */
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-    grid-template-areas:
-      "sidebar"
-      "layout";
-  }
-  .sidebar {
-    width: auto;
-    height: auto;
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: center;
-    padding: 6px 10px;
-    border-bottom: 0;
-    overflow-x: auto;
-    background: var(--ds-nav-bg);
-  }
-  .sidebar-menu {
-    flex: 0 0 auto;
-    width: auto;
-  }
-  .sidebar-brand {
-    padding: 4px 10px 4px 2px;
-    margin: 0;
-    border-bottom: 0;
-    border-right: 1px solid rgba(255, 255, 255, 0.08);
-  }
-  .sidebar-brand-text small {
-    display: none;
-  }
-  .sidebar .sidebar-item.active,
-  .sidebar .sidebar-subitem.active {
-    box-shadow: inset 0 -2px 0 var(--ds-nav-accent);
-  }
-  .sidebar .sidebar-submenu {
-    margin-left: 0;
-    border-left: 0;
-    background: var(--ds-nav-bg);
-  }
-  .content {
-    padding: 16px;
-  }
-  .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .stat-value-sm {
-    white-space: normal;
-  }
-  .layout,
-  .main-column,
-  .content {
-    min-width: 0;
-    max-width: 100vw;
-  }
-  .stat-card {
-    padding: 12px;
-    gap: 10px;
-  }
-  .stat-value {
-    font-size: 22px;
-  }
-  .stat-value-sm {
-    font-size: 16px;
-  }
-  .page-head-actions .btn span {
-    display: none;
-  }
 }

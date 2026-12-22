@@ -83,3 +83,6 @@ oxidized-config/activity_log.txt
 # Local dumps and copies pulled from the server
 *.tar.gz
 oxidized-nm-local/
+
+# Tailwind standalone CLI downloaded by scripts/build-css.*
+.tools/

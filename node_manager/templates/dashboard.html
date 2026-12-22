@@ -6,355 +6,79 @@
     <title id="page-title">Oxidized Node Management System</title>
     <link
       rel="stylesheet"
-      href="{{ url_for('static', filename='css/dashboard.css') }}"
+      href="{{ url_for('static', filename='css/app.css') }}"
     />
   </head>
   <body>
-    <div class="container">
-      <aside class="sidebar">
-        <div class="sidebar-brand">
-          <span class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg>
+    <div class="app-shell tw:flex tw:min-h-screen tw:flex-col tw:bg-slate-50 tw:lg:flex-row tw:min-[1201px]:h-screen tw:min-[1201px]:overflow-hidden">
+      <!-- Navigation. Vertical rail on desktop, horizontal bar on small screens.
+           Hook classes used by dashboard.js: .sidebar, .tab, .user-menu-wrap. -->
+      <aside class="sidebar tw:z-30 tw:flex tw:shrink-0 tw:items-center tw:gap-1 tw:overflow-x-auto tw:border-b tw:border-slate-200 tw:bg-white tw:px-3 tw:py-2 tw:lg:sticky tw:lg:top-0 tw:lg:h-screen tw:lg:w-64 tw:lg:flex-col tw:lg:items-stretch tw:lg:gap-0 tw:lg:overflow-x-visible tw:lg:border-b-0 tw:lg:border-r tw:lg:px-4 tw:lg:py-5">
+        <div class="tw:flex tw:shrink-0 tw:items-center tw:gap-3 tw:pr-3 tw:lg:mb-6 tw:lg:px-2 tw:lg:pr-0">
+          <span class="tw:grid tw:size-9 tw:shrink-0 tw:place-items-center tw:rounded-xl tw:bg-gradient-to-br tw:from-brand-400 tw:to-brand-600 tw:text-white tw:shadow-sm tw:shadow-brand-600/30" aria-hidden="true">
+            <svg class="tw:size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg>
           </span>
-          <span class="sidebar-brand-text">
-            <strong id="title">Oxidized</strong>
-            <small id="subtitle">Config Backup Manager</small>
+          <span class="tw:flex tw:min-w-0 tw:flex-col tw:leading-tight">
+            <strong id="title" class="tw:text-[15px] tw:font-bold tw:text-slate-900">Oxidized</strong>
+            <small id="subtitle" class="tw:hidden tw:text-xs tw:text-slate-500 tw:lg:block">Config Backup Manager</small>
           </span>
         </div>
-        <div class="sidebar-menu">
-          <div class="sidebar-nav-block">
-          <div class="sidebar-section-label">Overview</div>
-          <button
-            class="tab sidebar-item active"
-            onclick="switchTab('nodes', event)"
-            id="tab-nodes"
-          >
-            <svg class="icon" viewBox="0 0 24 24">
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="3" y="14" width="7" height="7" rx="1" />
-                  <rect x="14" y="14" width="7" height="7" rx="1" />
-                </svg>
-                <span id="tab-nodes-label">Devices</span>
-              </button>
 
-              <button
-                class="tab sidebar-item"
-                onclick="switchTab('add-node', event)"
-                id="tab-add-node"
-              >
-                <svg class="icon" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="9" />
-                  <line x1="12" y1="8" x2="12" y2="16" />
-                  <line x1="8" y1="12" x2="16" y2="12" />
-                </svg>
-                <span id="tab-add-node-label">Add Device</span>
-              </button>
+        <nav class="tw:flex tw:items-center tw:gap-1 tw:lg:flex-1 tw:lg:flex-col tw:lg:items-stretch tw:lg:gap-0.5 tw:lg:overflow-y-auto" aria-label="Main">
+          <p class="tw:hidden tw:px-3 tw:pb-1 tw:text-[11px] tw:font-semibold tw:tracking-wider tw:text-slate-400 tw:uppercase tw:lg:block">Overview</p>
+          <button class="tab sidebar-item nav-item active" onclick="switchTab('nodes', event)" id="tab-nodes">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span id="tab-nodes-label">Devices</span>
+          </button>
+          <button class="tab sidebar-item nav-item" onclick="switchTab('add-node', event)" id="tab-add-node">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+            <span id="tab-add-node-label">Add Device</span>
+          </button>
+          <button class="tab sidebar-item nav-item" onclick="switchTab('credentials', event)" id="tab-credentials">
+            <svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            <span id="tab-credentials-label">Credentials</span>
+          </button>
 
-              <button
-                class="tab sidebar-item"
-                onclick="switchTab('credentials', event)"
-                id="tab-credentials"
-              >
-                <svg class="icon" viewBox="0 0 24 24">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                </svg>
-                <span id="tab-credentials-label">Credentials</span>
-              </button>
+          <p class="tw:hidden tw:px-3 tw:pt-5 tw:pb-1 tw:text-[11px] tw:font-semibold tw:tracking-wider tw:text-slate-400 tw:uppercase tw:lg:block">Automation</p>
+          <button class="tab sidebar-item nav-item" onclick="switchTab('scheduler', event)" id="tab-scheduler">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>
+            <span id="tab-scheduler-label">Scheduler</span>
+          </button>
+          <button class="tab sidebar-item nav-item" onclick="switchTab('notifications', event)" id="tab-notifications">
+            <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+            <span id="tab-notifications-label">Notifications</span>
+          </button>
+
+          <p class="tw:hidden tw:px-3 tw:pt-5 tw:pb-1 tw:text-[11px] tw:font-semibold tw:tracking-wider tw:text-slate-400 tw:uppercase tw:lg:block">Settings</p>
+          <button class="tab sidebar-item nav-item" onclick="switchTab('config', event); switchConfigTab('basic');" id="tab-config">
+            <svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+            <span id="tab-config-label">Oxidized Config</span>
+          </button>
+          <button class="tab sidebar-item nav-item" onclick="switchTab('models', event)" id="tab-models">
+            <svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5z"/></svg>
+            <span id="tab-models-label">Models</span>
+          </button>
+          <button class="tab sidebar-item nav-item" onclick="switchTab('import', event)" id="tab-import">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            <span id="tab-import-label">Import Devices</span>
+          </button>
+          <button class="tab sidebar-item nav-item" onclick="switchTab('users', event)" id="tab-users">
+            <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+            <span id="tab-users-label">Users</span>
+          </button>
+        </nav>
+
+        <div class="user-menu-wrap tw:relative tw:ml-auto tw:shrink-0 tw:lg:ml-0 tw:lg:mt-4 tw:lg:border-t tw:lg:border-slate-100 tw:lg:pt-4">
+          <button id="usernameBtn" onclick="toggleUserMenu(event)" title="Account"
+            class="tw:flex tw:w-full tw:cursor-pointer tw:items-center tw:gap-2.5 tw:rounded-lg tw:border-0 tw:bg-transparent tw:px-2 tw:py-1.5 tw:text-left tw:text-sm tw:font-semibold tw:text-slate-700 tw:shadow-none tw:hover:bg-slate-100 tw:lg:px-2.5 tw:lg:py-2 tw:before:grid tw:before:size-8 tw:before:shrink-0 tw:before:place-items-center tw:before:rounded-full tw:before:bg-brand-100 tw:before:text-xs tw:before:font-bold tw:before:text-brand-700 tw:before:content-[attr(data-initial)]"></button>
+          <div class="user-menu tw:absolute tw:right-0 tw:top-full tw:z-50 tw:mt-1 tw:hidden tw:min-w-40 tw:flex-col tw:rounded-lg tw:border tw:border-slate-200 tw:bg-white tw:p-1 tw:shadow-lg tw:lg:top-auto tw:lg:bottom-full tw:lg:left-0 tw:lg:mb-1 tw:lg:mt-0 tw:[&.open]:flex" id="userMenu">
+            <button type="button" onclick="closeUserMenu(); logout()"
+              class="tw:flex tw:items-center tw:gap-2 tw:rounded-md tw:px-3 tw:py-2 tw:text-sm tw:font-medium tw:text-red-600 tw:hover:bg-red-50">
+              <svg class="tw:size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+              <span>Logout</span>
+            </button>
           </div>
-
-          <div class="sidebar-nav-block">
-              <div class="sidebar-section-label">Backup</div>
-              <!-- Settings dropdown group -->
-              <div class="sidebar-item-group">
-                <button
-                  class="tab sidebar-item sidebar-dropdown-toggle"
-                  onclick="toggleSidebarDropdown('settings', event)"
-                  id="tab-settings-toggle"
-                >
-                  <svg class="icon" viewBox="0 0 24 24">
-                    <line x1="4" y1="21" x2="4" y2="14" />
-                    <line x1="4" y1="10" x2="4" y2="3" />
-                    <line x1="12" y1="21" x2="12" y2="12" />
-                    <line x1="12" y1="8" x2="12" y2="3" />
-                    <line x1="20" y1="21" x2="20" y2="16" />
-                    <line x1="20" y1="12" x2="20" y2="3" />
-                    <line x1="1" y1="14" x2="7" y2="14" />
-                    <line x1="9" y1="8" x2="15" y2="8" />
-                    <line x1="17" y1="16" x2="23" y2="16" />
-                  </svg>
-                  <span id="tab-config-label">Settings</span>
-                  <svg class="icon chevron" viewBox="0 0 24 24">
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </button>
-                <div class="sidebar-submenu" id="submenu-settings">
-                  <button
-                    class="tab sidebar-subitem"
-                    onclick="switchTab('scheduler', event)"
-                    id="tab-scheduler"
-                  >
-                    <svg class="icon" viewBox="0 0 24 24">
-                      <circle cx="12" cy="13" r="8" />
-                      <polyline points="12 9 12 13 15 15" />
-                      <path d="M9 1h6" />
-                      <path d="M5.6 4.6l1.4 1.4" />
-                    </svg>
-                    <span id="tab-scheduler-label">Scheduler</span>
-                  </button>
-
-                  <button
-                    class="tab sidebar-subitem"
-                    onclick="switchTab('models', event)"
-                    id="tab-models"
-                  >
-                    <svg class="icon" viewBox="0 0 24 24">
-                      <path
-                        d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
-                      />
-                    </svg>
-                    <span id="tab-models-label">Models</span>
-                  </button>
-
-                  <button
-                    class="tab sidebar-subitem"
-                    onclick="switchTab('import', event)"
-                    id="tab-import"
-                  >
-                    <svg class="icon" viewBox="0 0 24 24">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                      <polyline points="7 10 12 15 17 10" />
-                      <line x1="12" y1="15" x2="12" y2="3" />
-                    </svg>
-                    <span id="tab-import-label">Import Devices</span>
-                  </button>
-
-                  <!-- Config nested dropdown -->
-                  <div class="sidebar-item-group nested" id="tab-config">
-                    <button
-                      class="sidebar-subitem sidebar-dropdown-toggle"
-                      onclick="toggleSidebarDropdown('config', event)"
-                      id="tab-config-toggle"
-                    >
-                      <svg class="icon" viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="3" />
-                        <path
-                          d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
-                        />
-                      </svg>
-                      <span id="tab-config-nested-label">Config</span>
-                      <svg class="icon chevron" viewBox="0 0 24 24">
-                        <polyline points="6 9 12 15 18 9" />
-                      </svg>
-                    </button>
-                    <div class="sidebar-submenu nested" id="submenu-config">
-                      <button
-                        class="tab sidebar-subitem"
-                        onclick="
-                          switchTab('config', event);
-                          switchConfigTab('basic');
-                        "
-                        id="sidebar-cfg-basic"
-                      >
-                        <svg
-                          class="icon"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <circle cx="12" cy="12" r="10" />
-                          <line x1="12" y1="16" x2="12" y2="12" />
-                          <line x1="12" y1="8" x2="12.01" y2="8" />
-                        </svg>
-                        <span id="sidebar-cfg-basic-label">Basic Info</span>
-                      </button>
-                      <button
-                        class="tab sidebar-subitem"
-                        onclick="
-                          switchTab('config', event);
-                          switchConfigTab('ssh');
-                        "
-                        id="sidebar-cfg-ssh"
-                      >
-                        <svg
-                          class="icon"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <polyline points="4 17 10 11 4 5" />
-                          <line x1="12" y1="17" x2="20" y2="17" />
-                        </svg>
-                        <span id="sidebar-cfg-ssh-label">SSH Settings</span>
-                      </button>
-                      <button
-                        class="tab sidebar-subitem"
-                        onclick="
-                          switchTab('config', event);
-                          switchConfigTab('output');
-                        "
-                        id="sidebar-cfg-output"
-                      >
-                        <svg
-                          class="icon"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                          <polyline points="7 10 12 15 17 10" />
-                          <line x1="12" y1="15" x2="12" y2="3" />
-                        </svg>
-                        <span id="sidebar-cfg-output-label">Output</span>
-                      </button>
-                      <button
-                        class="tab sidebar-subitem"
-                        onclick="
-                          switchTab('config', event);
-                          switchConfigTab('vars');
-                        "
-                        id="sidebar-cfg-vars"
-                      >
-                        <svg
-                          class="icon"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M4 7h4l4 10h4" />
-                          <path d="M16 7h4" />
-                          <path d="M14 17l3-3-3-3" />
-                        </svg>
-                        <span id="sidebar-cfg-vars-label">Vars</span>
-                      </button>
-                      <button
-                        class="tab sidebar-subitem"
-                        onclick="
-                          switchTab('config', event);
-                          switchConfigTab('yaml');
-                        "
-                        id="sidebar-cfg-yaml"
-                      >
-                        <svg
-                          class="icon"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path
-                            d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
-                          />
-                          <polyline points="14 2 14 8 20 8" />
-                          <line x1="16" y1="13" x2="8" y2="13" />
-                          <line x1="16" y1="17" x2="8" y2="17" />
-                        </svg>
-                        <span id="sidebar-cfg-yaml-label">YAML Editor</span>
-                      </button>
-                      <button
-                        class="tab sidebar-subitem"
-                        onclick="
-                          switchTab('config', event);
-                          switchConfigTab('versions');
-                        "
-                        id="sidebar-cfg-versions"
-                      >
-                        <svg
-                          class="icon"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
-                        >
-                          <path d="M3 3v5h5" />
-                          <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8" />
-                          <polyline points="12 7 12 12 15 14" />
-                        </svg>
-                        <span id="sidebar-cfg-versions-label"
-                          >Version History</span
-                        >
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    class="tab sidebar-subitem"
-                    onclick="switchTab('users', event)"
-                    id="tab-users"
-                  >
-                    <svg class="icon" viewBox="0 0 24 24">
-                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                      <circle cx="9" cy="7" r="4" />
-                      <line x1="19" y1="8" x2="19" y2="14" />
-                      <line x1="22" y1="11" x2="16" y2="11" />
-                    </svg>
-                    <span id="tab-users-label">Users</span>
-                  </button>
-                  <button
-                    class="tab sidebar-subitem notification-nav-item"
-                    onclick="switchTab('notifications', event)"
-                    id="tab-notifications"
-                  >
-                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-                      <path d="M10 21h4" />
-                    </svg>
-                    <span id="tab-notifications-label">Notifications</span>
-                  </button>
-                </div>
-              </div>
-          </div>
-            </div>
-
-            <div class="sidebar-user">
-              <div class="user-menu-wrap">
-                <button
-                  class="username-btn"
-                  id="usernameBtn"
-                  onclick="toggleUserMenu(event)"
-                  title="Account"
-                ></button>
-                <div class="user-menu" id="userMenu">
-                  <button
-                    type="button"
-                    class="user-menu-item user-menu-danger"
-                    onclick="closeUserMenu(); logout()"
-                  >
-                    <svg
-                      class="icon"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                      <polyline points="16 17 21 12 16 7" />
-                      <line x1="21" y1="12" x2="9" y2="12" />
-                    </svg>
-                    <span>Logout</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+        </div>
       </aside>
 
       <div class="layout">
@@ -363,68 +87,58 @@
             <main class="main-content">
             <!-- Node list -->
             <div id="nodes" class="tab-content active">
-              <div class="page-head">
-                <div class="tab-header">
-                  <svg class="icon tab-header-icon" viewBox="0 0 24 24">
-                    <rect x="3" y="3" width="7" height="7" rx="1" />
-                    <rect x="14" y="3" width="7" height="7" rx="1" />
-                    <rect x="3" y="14" width="7" height="7" rx="1" />
-                    <rect x="14" y="14" width="7" height="7" rx="1" />
-                  </svg>
-                  <div class="tab-header-text">
-                    <h2 class="tab-header-title">Devices</h2>
-                    <p class="sublabel">
-                      Backup status of every registered network device.
-                    </p>
-                  </div>
+              <div class="tw:mb-6 tw:flex tw:flex-wrap tw:items-end tw:justify-between tw:gap-4">
+                <div>
+                  <p class="tw:text-xs tw:font-semibold tw:tracking-wider tw:text-brand-600 tw:uppercase">Overview</p>
+                  <h2 class="tw:mt-1 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-slate-900">Devices</h2>
+                  <p class="tw:mt-1 tw:text-sm tw:text-slate-500">Backup status of every registered network device.</p>
                 </div>
-                <div class="page-head-actions">
-                  <button
-                    class="btn"
-                    onclick="refreshOxidizedStatus()"
-                    id="btn-refresh"
-                    title="Refresh device list and Oxidized status"
-                  >
-                    <svg class="icon" viewBox="0 0 24 24">
-                      <polyline points="23 4 23 10 17 10" />
-                      <polyline points="1 20 1 14 7 14" />
-                      <path
-                        d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"
-                      />
-                    </svg>
+                <div class="tw:flex tw:flex-wrap tw:gap-2">
+                  <button class="ui-btn" onclick="refreshOxidizedStatus()" id="btn-refresh" title="Refresh device list and Oxidized status">
+                    <svg viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg>
                     <span id="btn-refresh-label">Refresh</span>
                   </button>
-                  <button
-                    class="btn btn-danger"
-                    onclick="restartOxidizedContainer()"
-                    id="btn-restart-oxidized"
-                    title="Restart the Oxidized backup service (interrupts running backups)"
-                  >
-                    <svg class="icon" viewBox="0 0 24 24">
-                      <circle cx="12" cy="12" r="10" />
-                      <polygon points="10 8 16 12 10 16 10 8" />
-                    </svg>
-                    <span id="btn-restart-oxidized-label"
-                      >Restart Oxidized</span
-                    >
+                  <button class="ui-btn ui-btn-danger" onclick="restartOxidizedContainer()" id="btn-restart-oxidized" title="Restart the Oxidized backup service (interrupts running backups)">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/></svg>
+                    <span id="btn-restart-oxidized-label">Restart Oxidized</span>
                   </button>
                 </div>
               </div>
               <div class="restart-status" id="restart-status" hidden></div>
 
               <!-- Summary cards, filled by renderDeviceStats() -->
-              <div class="stat-grid" id="device-stats">
-                <div class="stat-card">
-                  <span class="stat-head"><span class="stat-icon stat-icon-total"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span><span class="stat-label">Total devices</span></span><span class="stat-body"><strong class="stat-value" id="stat-total">-</strong><span class="stat-sub" id="stat-groups">&nbsp;</span></span>
+              <div class="tw:mb-6 tw:grid tw:grid-cols-2 tw:gap-3 tw:xl:grid-cols-4" id="device-stats">
+                <div class="stat-tile">
+                  <div class="tw:flex tw:items-center tw:justify-between">
+                    <span class="tw:text-sm tw:font-medium tw:text-slate-500">Total devices</span>
+                    <span class="stat-badge tw:bg-brand-50 tw:text-brand-600"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
+                  </div>
+                  <strong class="tw:mt-2 tw:block tw:text-3xl tw:font-bold tw:text-slate-900" id="stat-total">-</strong>
+                  <span class="tw:mt-1 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-groups">&nbsp;</span>
                 </div>
-                <div class="stat-card">
-                  <span class="stat-head"><span class="stat-icon stat-icon-success"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span class="stat-label">Backup success</span></span><span class="stat-body"><strong class="stat-value" id="stat-success">-</strong><span class="stat-sub" id="stat-success-rate">&nbsp;</span></span>
+                <div class="stat-tile">
+                  <div class="tw:flex tw:items-center tw:justify-between">
+                    <span class="tw:text-sm tw:font-medium tw:text-slate-500">Backup success</span>
+                    <span class="stat-badge tw:bg-emerald-50 tw:text-emerald-600"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
+                  </div>
+                  <strong class="tw:mt-2 tw:block tw:text-3xl tw:font-bold tw:text-slate-900" id="stat-success">-</strong>
+                  <span class="tw:mt-1 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-success-rate">&nbsp;</span>
                 </div>
-                <div class="stat-card">
-                  <span class="stat-head"><span class="stat-icon stat-icon-failed"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></span><span class="stat-label">Failed / not connected</span></span><span class="stat-body"><strong class="stat-value" id="stat-problem">-</strong><span class="stat-sub" id="stat-problem-detail">&nbsp;</span></span>
+                <div class="stat-tile">
+                  <div class="tw:flex tw:items-center tw:justify-between">
+                    <span class="tw:text-sm tw:font-medium tw:text-slate-500">Needs attention</span>
+                    <span class="stat-badge tw:bg-rose-50 tw:text-rose-600"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></span>
+                  </div>
+                  <strong class="tw:mt-2 tw:block tw:text-3xl tw:font-bold tw:text-slate-900 tw:[&.is-alert]:text-rose-600" id="stat-problem">-</strong>
+                  <span class="tw:mt-1 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-problem-detail">&nbsp;</span>
                 </div>
-                <button type="button" class="stat-card stat-card-link" onclick="switchTab('scheduler', {currentTarget: document.getElementById('tab-scheduler')})" title="Open backup schedule">
-                  <span class="stat-head"><span class="stat-icon stat-icon-schedule"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 1h6"/></svg></span><span class="stat-label">Auto backup</span></span><span class="stat-body"><strong class="stat-value stat-value-sm" id="scheduler-summary-display">-</strong><span class="stat-sub" id="stat-next-run">&nbsp;</span></span>
+                <button type="button" class="stat-tile tw:text-left tw:transition tw:hover:border-brand-200 tw:hover:shadow-md" onclick="switchTab('scheduler', {currentTarget: document.getElementById('tab-scheduler')})" title="Open backup schedule">
+                  <div class="tw:flex tw:items-center tw:justify-between">
+                    <span class="tw:text-sm tw:font-medium tw:text-slate-500">Auto backup</span>
+                    <span class="stat-badge tw:bg-amber-50 tw:text-amber-600"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span>
+                  </div>
+                  <strong class="tw:mt-2 tw:block tw:truncate tw:text-xl tw:leading-9 tw:font-bold tw:text-slate-900" id="scheduler-summary-display">-</strong>
+                  <span class="tw:mt-1 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-next-run">&nbsp;</span>
                 </button>
               </div>
 
@@ -963,67 +677,61 @@
 
             <!-- Scheduler: the Oxidized backup interval (one schedule for every device) -->
             <div id="scheduler" class="tab-content">
-              <div class="mb-15 tab-header">
-                <svg class="icon tab-header-icon" viewBox="0 0 24 24">
-                  <circle cx="12" cy="13" r="8" />
-                  <polyline points="12 9 12 13 15 15" />
-                  <path d="M9 1h6" />
-                </svg>
-                <div class="tab-header-text">
-                  <h2 class="tab-header-title">Backup Schedule</h2>
-                  <p class="sublabel">
-                    Oxidized backs up every device automatically at this
-                    interval. A new version is stored only when a device's
-                    configuration actually changes.
-                  </p>
-                </div>
+              <div class="tw:mb-6">
+                <p class="tw:text-xs tw:font-semibold tw:tracking-wider tw:text-brand-600 tw:uppercase">Automation</p>
+                <h2 class="tw:mt-1 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-slate-900">Backup Schedule</h2>
+                <p class="tw:mt-1 tw:text-sm tw:text-slate-500">Oxidized backs up every device automatically at this interval. A new version is stored only when a configuration actually changes.</p>
               </div>
 
-              <div class="schedule-layout">
-                <section class="schedule-stats" aria-label="Current schedule">
-                  <div class="schedule-stat">
-                    <span class="schedule-stat-label">Current interval</span>
-                    <strong id="schedule-current-interval" class="schedule-stat-value">
-                      <span class="skeleton skeleton-inline w-100"></span>
-                    </strong>
-                  </div>
-                  <div class="schedule-stat">
-                    <span class="schedule-stat-label">Last automatic run</span>
-                    <strong id="schedule-last-run" class="schedule-stat-value">-</strong>
-                  </div>
-                  <div class="schedule-stat">
-                    <span class="schedule-stat-label">Next run (earliest device)</span>
-                    <strong id="schedule-next-run" class="schedule-stat-value">-</strong>
-                  </div>
-                </section>
+              <div class="tw:grid tw:gap-5 tw:xl:grid-cols-3">
+                <form class="ui-card tw:xl:col-span-2" onsubmit="saveBackupInterval(event)">
+                  <h3 class="tw:text-base tw:font-semibold tw:text-slate-900">Back up all devices every</h3>
+                  <p class="tw:mt-1 tw:text-sm tw:text-slate-500">Pick a preset or enter your own interval.</p>
 
-                <form class="schedule-card" onsubmit="saveBackupInterval(event)">
-                  <h3 class="schedule-card-title">Back up all devices every</h3>
-                  <div class="schedule-presets" role="group" aria-label="Interval presets">
-                    <button type="button" class="schedule-chip" data-interval-preset="30" onclick="selectBackupIntervalPreset(30)">30 min</button>
-                    <button type="button" class="schedule-chip" data-interval-preset="60" onclick="selectBackupIntervalPreset(60)">1 hour</button>
-                    <button type="button" class="schedule-chip" data-interval-preset="120" onclick="selectBackupIntervalPreset(120)">2 hours</button>
-                    <button type="button" class="schedule-chip" data-interval-preset="360" onclick="selectBackupIntervalPreset(360)">6 hours</button>
-                    <button type="button" class="schedule-chip" data-interval-preset="720" onclick="selectBackupIntervalPreset(720)">12 hours</button>
-                    <button type="button" class="schedule-chip" data-interval-preset="1440" onclick="selectBackupIntervalPreset(1440)">1 day</button>
+                  <div class="tw:mt-5 tw:grid tw:grid-cols-3 tw:gap-2 tw:sm:grid-cols-6" role="group" aria-label="Interval presets">
+                    <button type="button" class="preset-chip" data-interval-preset="30" onclick="selectBackupIntervalPreset(30)"><strong>30</strong><span>minutes</span></button>
+                    <button type="button" class="preset-chip" data-interval-preset="60" onclick="selectBackupIntervalPreset(60)"><strong>1</strong><span>hour</span></button>
+                    <button type="button" class="preset-chip" data-interval-preset="120" onclick="selectBackupIntervalPreset(120)"><strong>2</strong><span>hours</span></button>
+                    <button type="button" class="preset-chip" data-interval-preset="360" onclick="selectBackupIntervalPreset(360)"><strong>6</strong><span>hours</span></button>
+                    <button type="button" class="preset-chip" data-interval-preset="720" onclick="selectBackupIntervalPreset(720)"><strong>12</strong><span>hours</span></button>
+                    <button type="button" class="preset-chip" data-interval-preset="1440" onclick="selectBackupIntervalPreset(1440)"><strong>1</strong><span>day</span></button>
                   </div>
-                  <div class="schedule-custom">
-                    <label for="scheduleIntervalValue">Custom</label>
-                    <input type="number" id="scheduleIntervalValue" min="1" max="10080" required />
-                    <select id="scheduleIntervalUnit" aria-label="Unit">
+
+                  <div class="tw:mt-5 tw:flex tw:flex-wrap tw:items-end tw:gap-3">
+                    <label class="tw:flex tw:flex-col tw:gap-1.5 tw:text-sm tw:font-medium tw:text-slate-700">
+                      Custom interval
+                      <input type="number" id="scheduleIntervalValue" min="1" max="10080" required class="ui-input tw:w-32" />
+                    </label>
+                    <select id="scheduleIntervalUnit" aria-label="Unit" class="ui-input tw:w-32">
                       <option value="1">minutes</option>
                       <option value="60">hours</option>
                       <option value="1440">days</option>
                     </select>
                   </div>
-                  <p class="schedule-note">
-                    Saving restarts Oxidized, which then backs up every device
-                    once right away. Allowed range: 5 minutes to 7 days.
-                  </p>
-                  <div class="schedule-actions">
-                    <button type="submit" class="btn btn-success" id="btn-save-interval">Save schedule</button>
+
+                  <div class="tw:mt-6 tw:flex tw:flex-wrap tw:items-center tw:justify-between tw:gap-3 tw:border-t tw:border-slate-100 tw:pt-5">
+                    <p class="tw:flex tw:items-center tw:gap-2 tw:text-xs tw:text-slate-500">
+                      <svg class="tw:size-4 tw:shrink-0 tw:text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>
+                      Saving restarts Oxidized; every device is backed up once right away. Range: 5 minutes to 7 days.
+                    </p>
+                    <button type="submit" class="ui-btn ui-btn-primary" id="btn-save-interval">Save schedule</button>
                   </div>
                 </form>
+
+                <div class="tw:flex tw:flex-col tw:gap-3">
+                  <div class="ui-card tw:flex tw:items-center tw:gap-4 tw:py-4">
+                    <span class="stat-badge tw:size-10 tw:bg-brand-50 tw:text-brand-600"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></span>
+                    <div class="tw:min-w-0"><p class="tw:text-xs tw:font-medium tw:text-slate-500">Current interval</p><strong id="schedule-current-interval" class="tw:block tw:truncate tw:text-lg tw:text-slate-900">-</strong></div>
+                  </div>
+                  <div class="ui-card tw:flex tw:items-center tw:gap-4 tw:py-4">
+                    <span class="stat-badge tw:size-10 tw:bg-emerald-50 tw:text-emerald-600"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
+                    <div class="tw:min-w-0"><p class="tw:text-xs tw:font-medium tw:text-slate-500">Last automatic run</p><strong id="schedule-last-run" class="tw:block tw:truncate tw:text-lg tw:text-slate-900">-</strong></div>
+                  </div>
+                  <div class="ui-card tw:flex tw:items-center tw:gap-4 tw:py-4">
+                    <span class="stat-badge tw:size-10 tw:bg-amber-50 tw:text-amber-600"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span>
+                    <div class="tw:min-w-0"><p class="tw:text-xs tw:font-medium tw:text-slate-500">Next run (earliest device)</p><strong id="schedule-next-run" class="tw:block tw:truncate tw:text-lg tw:text-slate-900">-</strong></div>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -1154,180 +862,174 @@
             </div>
 
             <div id="notifications" class="tab-content">
-              <div class="mb-15 tab-header">
-                <svg class="icon tab-header-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-                  <path d="M10 21h4" />
-                </svg>
-                <div class="tab-header-text">
-                  <h2 class="tab-header-title">Notifications</h2>
-                  <p class="sublabel">
-                    Send backup results to Telegram, Slack or Email when a
-                    manual or scheduled backup finishes &mdash; even when
-                    nobody is logged in. Each channel has its own message.
-                  </p>
-                </div>
+              <div class="tw:mb-6">
+                <p class="tw:text-xs tw:font-semibold tw:tracking-wider tw:text-brand-600 tw:uppercase">Automation</p>
+                <h2 class="tw:mt-1 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-slate-900">Notifications</h2>
+                <p class="tw:mt-1 tw:text-sm tw:text-slate-500">Send backup results to Telegram, Slack or Email when a manual or scheduled backup finishes &mdash; even when nobody is logged in.</p>
               </div>
 
-              <form id="notificationForm" class="notif-form" onsubmit="saveNotificationSettings(event)">
-                <section class="notif-card">
-                  <h3 class="notif-card-title">When to notify</h3>
-                  <div class="notif-events">
-                    <label class="notif-check">
-                      <input type="checkbox" id="notifOnFailure" />
-                      <span><strong>Backup failed / not connected</strong>
-                        <small>A device could not be reached or its backup failed.</small></span>
-                    </label>
-                    <label class="notif-check">
-                      <input type="checkbox" id="notifOnChange" />
-                      <span><strong>Configuration changed</strong>
-                        <small>Lines were added (+), removed (-) or modified (~).</small></span>
-                    </label>
-                    <label class="notif-check">
-                      <input type="checkbox" id="notifOnNoChange" />
-                      <span><strong>Backup OK, no change</strong>
-                        <small>Can be noisy: one message per device per run.</small></span>
-                    </label>
-                  </div>
-                </section>
+              <form id="notificationForm" class="tw:grid tw:items-start tw:gap-5 tw:xl:grid-cols-[minmax(280px,1fr)_2fr]" onsubmit="saveNotificationSettings(event)">
+                <!-- Left: events and channel picker -->
+                <div class="tw:flex tw:flex-col tw:gap-5">
+                  <section class="ui-card">
+                    <h3 class="tw:text-sm tw:font-semibold tw:text-slate-900">When to notify</h3>
+                    <div class="tw:mt-3 tw:flex tw:flex-col tw:divide-y tw:divide-slate-100">
+                      <label class="tw:flex tw:cursor-pointer tw:items-start tw:gap-3 tw:py-3">
+                        <input type="checkbox" id="notifOnFailure" class="tw:mt-0.5 tw:size-4 tw:accent-brand-600" />
+                        <span><strong class="tw:block tw:text-sm tw:font-semibold tw:text-slate-800">Backup failed / not connected</strong>
+                          <small class="tw:mt-0.5 tw:block tw:text-xs tw:text-slate-500">A device could not be reached or its backup failed.</small></span>
+                      </label>
+                      <label class="tw:flex tw:cursor-pointer tw:items-start tw:gap-3 tw:py-3">
+                        <input type="checkbox" id="notifOnChange" class="tw:mt-0.5 tw:size-4 tw:accent-brand-600" />
+                        <span><strong class="tw:block tw:text-sm tw:font-semibold tw:text-slate-800">Configuration changed</strong>
+                          <small class="tw:mt-0.5 tw:block tw:text-xs tw:text-slate-500">Lines were added (+), removed (-) or modified (~).</small></span>
+                      </label>
+                      <label class="tw:flex tw:cursor-pointer tw:items-start tw:gap-3 tw:py-3">
+                        <input type="checkbox" id="notifOnNoChange" class="tw:mt-0.5 tw:size-4 tw:accent-brand-600" />
+                        <span><strong class="tw:block tw:text-sm tw:font-semibold tw:text-slate-800">Backup OK, no change</strong>
+                          <small class="tw:mt-0.5 tw:block tw:text-xs tw:text-slate-500">Can be noisy: one message per device per run.</small></span>
+                      </label>
+                    </div>
+                  </section>
 
-                <div class="notif-channel-picker" role="tablist" aria-label="Notification channel">
-                  <button type="button" class="notif-channel-tile" role="tab" data-channel-tile="telegram" onclick="selectNotificationChannel('telegram')">
-                    <svg class="notif-brand-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><path fill="#fff" d="M5.4 11.8l11.1-4.3c.5-.2 1 .1.8.9l-1.9 8.9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2 0-.3-.3-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.2-.8z"/></svg>
-                    <span class="notif-channel-text"><strong>Telegram</strong><small>Bot message to a chat or group</small></span>
-                    <span class="notif-status-pill" data-channel-status="telegram">Off</span>
-                  </button>
-                  <button type="button" class="notif-channel-tile" role="tab" data-channel-tile="slack" onclick="selectNotificationChannel('slack')">
-                    <svg class="notif-brand-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="3" height="10" rx="1.5" fill="#36C5F0"/><rect x="12" y="9" width="10" height="3" rx="1.5" fill="#2EB67D"/><rect x="12" y="12" width="3" height="10" rx="1.5" fill="#ECB22E"/><rect x="2" y="12" width="10" height="3" rx="1.5" fill="#E01E5A"/></svg>
-                    <span class="notif-channel-text"><strong>Slack</strong><small>Post to a channel via webhook</small></span>
-                    <span class="notif-status-pill" data-channel-status="slack">Off</span>
-                  </button>
-                  <button type="button" class="notif-channel-tile" role="tab" data-channel-tile="email" onclick="selectNotificationChannel('email')">
-                    <svg class="notif-brand-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#64748B"/><rect x="5.5" y="7.5" width="13" height="9" rx="1.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M6 8.5l6 4.5 6-4.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
-                    <span class="notif-channel-text"><strong>Email</strong><small>Send through your SMTP server</small></span>
-                    <span class="notif-status-pill" data-channel-status="email">Off</span>
-                  </button>
+                  <section class="ui-card tw:p-2" role="tablist" aria-label="Notification channel">
+                    <p class="tw:px-3 tw:pt-2 tw:pb-1 tw:text-xs tw:font-semibold tw:tracking-wider tw:text-slate-400 tw:uppercase">Channels</p>
+                    <button type="button" class="channel-tile" role="tab" data-channel-tile="telegram" onclick="selectNotificationChannel('telegram')">
+                      <svg class="tw:size-9 tw:shrink-0" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><path fill="#fff" d="M5.4 11.8l11.1-4.3c.5-.2 1 .1.8.9l-1.9 8.9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2 0-.3-.3-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.2-.8z"/></svg>
+                      <span class="tw:min-w-0 tw:flex-1"><strong class="tw:block tw:text-sm tw:text-slate-900">Telegram</strong><small class="tw:block tw:truncate tw:text-xs tw:text-slate-500">Bot message to a chat or group</small></span>
+                      <span class="status-pill" data-channel-status="telegram">Off</span>
+                    </button>
+                    <button type="button" class="channel-tile" role="tab" data-channel-tile="slack" onclick="selectNotificationChannel('slack')">
+                      <svg class="tw:size-9 tw:shrink-0" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="3" height="10" rx="1.5" fill="#36C5F0"/><rect x="12" y="9" width="10" height="3" rx="1.5" fill="#2EB67D"/><rect x="12" y="12" width="3" height="10" rx="1.5" fill="#ECB22E"/><rect x="2" y="12" width="10" height="3" rx="1.5" fill="#E01E5A"/></svg>
+                      <span class="tw:min-w-0 tw:flex-1"><strong class="tw:block tw:text-sm tw:text-slate-900">Slack</strong><small class="tw:block tw:truncate tw:text-xs tw:text-slate-500">Post to a channel via webhook</small></span>
+                      <span class="status-pill" data-channel-status="slack">Off</span>
+                    </button>
+                    <button type="button" class="channel-tile" role="tab" data-channel-tile="email" onclick="selectNotificationChannel('email')">
+                      <svg class="tw:size-9 tw:shrink-0" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#64748B"/><rect x="5.5" y="7.5" width="13" height="9" rx="1.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M6 8.5l6 4.5 6-4.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                      <span class="tw:min-w-0 tw:flex-1"><strong class="tw:block tw:text-sm tw:text-slate-900">Email</strong><small class="tw:block tw:truncate tw:text-xs tw:text-slate-500">Send through your SMTP server</small></span>
+                      <span class="status-pill" data-channel-status="email">Off</span>
+                    </button>
+                  </section>
                 </div>
 
-                <!-- Telegram -->
-                <section class="notif-card notif-channel-panel" data-channel="telegram" hidden>
-                  <div class="notif-card-head">
-                    <h3 class="notif-card-title">Telegram settings</h3>
-                    <label class="notif-switch"><input type="checkbox" id="notifTelegramEnabled" /><span>Enabled</span></label>
-                  </div>
-                  <div class="form-grid">
-                    <div class="form-group">
-                      <label for="notifTelegramToken">Bot Token</label>
-                      <input type="password" id="notifTelegramToken" autocomplete="off" placeholder="123456789:AAH..." />
-                      <small id="notifTelegramTokenHint">Create a bot with @BotFather and paste the token it gives you.</small>
+                <!-- Right: selected channel -->
+                <div class="tw:flex tw:min-w-0 tw:flex-col tw:gap-5">
+                  <section class="ui-card notif-channel-panel" data-channel="telegram" hidden>
+                    <div class="tw:mb-5 tw:flex tw:items-center tw:justify-between tw:gap-3">
+                      <h3 class="tw:text-base tw:font-semibold tw:text-slate-900">Telegram settings</h3>
+                      <label class="notif-switch ui-switch"><input type="checkbox" id="notifTelegramEnabled" /><span>Enabled</span></label>
                     </div>
-                    <div class="form-group">
-                      <label for="notifTelegramChat">Chat ID</label>
-                      <input type="text" id="notifTelegramChat" placeholder="-1001234567890, 987654321" />
-                      <small>Add the bot to the group (or message it), then use the chat ID. Separate several with commas.</small>
+                    <div class="tw:grid tw:gap-4 tw:md:grid-cols-2">
+                      <label class="ui-field">Bot Token
+                        <input type="password" id="notifTelegramToken" autocomplete="off" placeholder="123456789:AAH..." class="ui-input" />
+                        <small id="notifTelegramTokenHint">Create a bot with @BotFather and paste the token it gives you.</small>
+                      </label>
+                      <label class="ui-field">Chat ID
+                        <input type="text" id="notifTelegramChat" placeholder="-1001234567890, 987654321" class="ui-input" />
+                        <small>Add the bot to the group (or message it), then use the chat ID. Separate several with commas.</small>
+                      </label>
                     </div>
-                  </div>
-                  <div class="notif-message" data-template-for="telegram">
-                    <label for="notifTelegramTemplate">Message</label>
-                    <textarea id="notifTelegramTemplate" rows="7" maxlength="2000"></textarea>
-                  </div>
-                </section>
+                    <div class="notif-message tw:mt-5" data-template-for="telegram">
+                      <label class="ui-field">Message
+                        <textarea id="notifTelegramTemplate" rows="7" maxlength="2000" class="ui-input tw:font-mono tw:text-[13px] tw:leading-relaxed"></textarea>
+                      </label>
+                    </div>
+                  </section>
 
-                <!-- Slack -->
-                <section class="notif-card notif-channel-panel" data-channel="slack" hidden>
-                  <div class="notif-card-head">
-                    <h3 class="notif-card-title">Slack settings</h3>
-                    <label class="notif-switch"><input type="checkbox" id="notifSlackEnabled" /><span>Enabled</span></label>
-                  </div>
-                  <div class="form-group">
-                    <label for="notifSlackWebhook">Incoming Webhook URL</label>
-                    <input type="password" id="notifSlackWebhook" autocomplete="off" placeholder="https://hooks.slack.com/services/..." />
-                    <small id="notifSlackWebhookHint">In Slack: Apps &rsaquo; Incoming Webhooks &rsaquo; Add to a channel, then copy the URL.</small>
-                  </div>
-                  <div class="notif-message" data-template-for="slack">
-                    <label for="notifSlackTemplate">Message</label>
-                    <textarea id="notifSlackTemplate" rows="7" maxlength="2000"></textarea>
-                  </div>
-                </section>
+                  <section class="ui-card notif-channel-panel" data-channel="slack" hidden>
+                    <div class="tw:mb-5 tw:flex tw:items-center tw:justify-between tw:gap-3">
+                      <h3 class="tw:text-base tw:font-semibold tw:text-slate-900">Slack settings</h3>
+                      <label class="notif-switch ui-switch"><input type="checkbox" id="notifSlackEnabled" /><span>Enabled</span></label>
+                    </div>
+                    <label class="ui-field">Incoming Webhook URL
+                      <input type="password" id="notifSlackWebhook" autocomplete="off" placeholder="https://hooks.slack.com/services/..." class="ui-input" />
+                      <small id="notifSlackWebhookHint">In Slack: Apps &rsaquo; Incoming Webhooks &rsaquo; Add to a channel, then copy the URL.</small>
+                    </label>
+                    <div class="notif-message tw:mt-5" data-template-for="slack">
+                      <label class="ui-field">Message
+                        <textarea id="notifSlackTemplate" rows="7" maxlength="2000" class="ui-input tw:font-mono tw:text-[13px] tw:leading-relaxed"></textarea>
+                      </label>
+                    </div>
+                  </section>
 
-                <!-- Email -->
-                <section class="notif-card notif-channel-panel" data-channel="email" hidden>
-                  <div class="notif-card-head">
-                    <h3 class="notif-card-title">Email settings</h3>
-                    <label class="notif-switch"><input type="checkbox" id="notifEmailEnabled" /><span>Enabled</span></label>
-                  </div>
-                  <div class="form-grid">
-                    <div class="form-group">
-                      <label for="notifEmailHost">SMTP Host</label>
-                      <input type="text" id="notifEmailHost" placeholder="smtp.gmail.com" />
+                  <section class="ui-card notif-channel-panel" data-channel="email" hidden>
+                    <div class="tw:mb-5 tw:flex tw:items-center tw:justify-between tw:gap-3">
+                      <h3 class="tw:text-base tw:font-semibold tw:text-slate-900">Email settings</h3>
+                      <label class="notif-switch ui-switch"><input type="checkbox" id="notifEmailEnabled" /><span>Enabled</span></label>
                     </div>
-                    <div class="form-group">
-                      <label for="notifEmailPort">Port</label>
-                      <input type="number" id="notifEmailPort" min="1" max="65535" placeholder="587" />
+                    <div class="tw:grid tw:gap-4 tw:md:grid-cols-3">
+                      <label class="ui-field tw:md:col-span-2">SMTP Host
+                        <input type="text" id="notifEmailHost" placeholder="smtp.gmail.com" class="ui-input" />
+                      </label>
+                      <label class="ui-field">Port
+                        <input type="number" id="notifEmailPort" min="1" max="65535" placeholder="587" class="ui-input" />
+                      </label>
+                      <label class="ui-field">Security
+                        <select id="notifEmailSecurity" class="ui-input">
+                          <option value="starttls">STARTTLS (587)</option>
+                          <option value="ssl">SSL/TLS (465)</option>
+                          <option value="none">None (25)</option>
+                        </select>
+                      </label>
+                      <label class="ui-field">Username
+                        <input type="text" id="notifEmailUser" autocomplete="off" class="ui-input" />
+                      </label>
+                      <label class="ui-field">Password / App password
+                        <input type="password" id="notifEmailPassword" autocomplete="new-password" class="ui-input" />
+                        <small id="notifEmailPasswordHint"></small>
+                      </label>
+                      <label class="ui-field">From
+                        <input type="email" id="notifEmailFrom" placeholder="oxidized@example.com" class="ui-input" />
+                      </label>
+                      <label class="ui-field tw:md:col-span-2">To
+                        <input type="text" id="notifEmailTo" placeholder="noc@example.com, admin@example.com" class="ui-input" />
+                        <small>Separate several addresses with commas.</small>
+                      </label>
+                      <label class="ui-field tw:md:col-span-3">Subject
+                        <input type="text" id="notifEmailSubject" maxlength="200" class="ui-input" />
+                      </label>
                     </div>
-                    <div class="form-group">
-                      <label for="notifEmailSecurity">Security</label>
-                      <select id="notifEmailSecurity">
-                        <option value="starttls">STARTTLS (587)</option>
-                        <option value="ssl">SSL/TLS (465)</option>
-                        <option value="none">None (25)</option>
-                      </select>
+                    <div class="notif-message tw:mt-5" data-template-for="email">
+                      <label class="ui-field">Message
+                        <textarea id="notifEmailTemplate" rows="7" maxlength="2000" class="ui-input tw:font-mono tw:text-[13px] tw:leading-relaxed"></textarea>
+                      </label>
                     </div>
-                    <div class="form-group">
-                      <label for="notifEmailUser">Username</label>
-                      <input type="text" id="notifEmailUser" autocomplete="off" />
-                    </div>
-                    <div class="form-group">
-                      <label for="notifEmailPassword">Password / App password</label>
-                      <input type="password" id="notifEmailPassword" autocomplete="new-password" />
-                      <small id="notifEmailPasswordHint"></small>
-                    </div>
-                    <div class="form-group">
-                      <label for="notifEmailFrom">From</label>
-                      <input type="email" id="notifEmailFrom" placeholder="oxidized@example.com" />
-                    </div>
-                    <div class="form-group notif-span-2">
-                      <label for="notifEmailTo">To</label>
-                      <input type="text" id="notifEmailTo" placeholder="noc@example.com, admin@example.com" />
-                      <small>Separate several addresses with commas.</small>
-                    </div>
-                  </div>
-                  <div class="form-group">
-                    <label for="notifEmailSubject">Subject</label>
-                    <input type="text" id="notifEmailSubject" maxlength="200" />
-                  </div>
-                  <div class="notif-message" data-template-for="email">
-                    <label for="notifEmailTemplate">Message</label>
-                    <textarea id="notifEmailTemplate" rows="7" maxlength="2000"></textarea>
-                  </div>
-                </section>
+                  </section>
 
-                <!-- Shared message tools (moved under the selected channel's message box) -->
-                <div id="notifTemplateTools" class="notif-template-tools">
-                  <div class="notif-placeholders">
-                    <span class="notif-tools-label">Insert:</span>
-                    <span id="notifPlaceholderList"></span>
-                    <button type="button" class="notif-link" onclick="resetNotificationTemplate()">Reset to default</button>
+                  <!-- Shared message tools (moved under the selected channel's message box) -->
+                  <div id="notifTemplateTools" class="tw:mt-3 tw:flex tw:flex-col tw:gap-3">
+                    <div class="tw:flex tw:flex-wrap tw:items-center tw:gap-1.5">
+                      <span class="tw:mr-1 tw:text-xs tw:font-semibold tw:text-slate-500">Insert:</span>
+                      <span id="notifPlaceholderList" class="tw:contents"></span>
+                      <button type="button" class="tw:ml-auto tw:cursor-pointer tw:border-0 tw:bg-transparent tw:p-0 tw:text-xs tw:font-semibold tw:text-brand-600 tw:shadow-none tw:hover:text-brand-700" onclick="resetNotificationTemplate()">Reset to default</button>
+                    </div>
+                    <div class="tw:rounded-xl tw:border tw:border-dashed tw:border-slate-200 tw:bg-slate-50 tw:p-4">
+                      <p class="tw:text-xs tw:font-semibold tw:text-slate-500">Preview (example data)</p>
+                      <div id="notifPreviewSubject" class="tw:mt-2 tw:text-sm tw:font-semibold tw:text-slate-800" hidden></div>
+                      <pre id="notifPreviewBody" class="tw:mt-2 tw:font-sans tw:text-sm tw:leading-relaxed tw:break-words tw:whitespace-pre-wrap tw:text-slate-700"></pre>
+                    </div>
                   </div>
-                  <div class="notif-preview">
-                    <span class="notif-tools-label">Preview (example data)</span>
-                    <div id="notifPreviewSubject" class="notif-preview-subject" hidden></div>
-                    <pre id="notifPreviewBody" class="notif-preview-body"></pre>
-                  </div>
-                </div>
 
-                <div class="notif-footer">
-                  <button type="submit" class="btn btn-success" id="btn-save-notifications">Save settings</button>
-                  <button type="button" class="btn" id="btn-test-notification" onclick="testNotification(activeNotificationChannel)">Save &amp; send test</button>
-                  <span class="sublabel" id="notifFooterNote"></span>
+                  <div class="tw:flex tw:flex-wrap tw:items-center tw:justify-end tw:gap-2">
+                    <button type="button" class="ui-btn" id="btn-test-notification" onclick="testNotification(activeNotificationChannel)">Save &amp; send test</button>
+                    <button type="submit" class="ui-btn ui-btn-primary" id="btn-save-notifications">Save settings</button>
+                  </div>
                 </div>
               </form>
             </div>
 
             <!-- Config Manager -->
             <div id="config" class="tab-content">
-              <!-- Each Config sub-tab carries its own header (icon + title +
-                   description), matching the item selected in the sidebar. -->
+              <!-- Config sections: one horizontal tab bar instead of nested
+                   sidebar menus. Each section keeps its own header below. -->
+              <div class="tw:mb-5 tw:flex tw:gap-1 tw:overflow-x-auto tw:rounded-xl tw:border tw:border-slate-200 tw:bg-white tw:p-1 tw:shadow-xs" role="tablist" aria-label="Oxidized config sections">
+                <button type="button" class="cfg-tab active" data-cfg-tab="basic" onclick="switchConfigTab('basic')">Basic Info</button>
+                <button type="button" class="cfg-tab" data-cfg-tab="ssh" onclick="switchConfigTab('ssh')">SSH Settings</button>
+                <button type="button" class="cfg-tab" data-cfg-tab="output" onclick="switchConfigTab('output')">Output</button>
+                <button type="button" class="cfg-tab" data-cfg-tab="vars" onclick="switchConfigTab('vars')">Vars</button>
+                <button type="button" class="cfg-tab" data-cfg-tab="yaml" onclick="switchConfigTab('yaml')">YAML Editor</button>
+                <button type="button" class="cfg-tab" data-cfg-tab="versions" onclick="switchConfigTab('versions')">Version History</button>
+              </div>
 
               <!-- Basic Info Tab -->
               <div id="cfg-basic" class="config-tab-content active">

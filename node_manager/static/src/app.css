@@ -1,0 +1,133 @@
+/*
+ * Tailwind entry for the dashboard. Build with:  scripts/build-css.sh
+ * (or scripts/build-css.ps1 on Windows). Output: static/css/app.css
+ *
+ * All Tailwind classes use the "tw:" prefix (e.g. tw:flex, tw:lg:flex-row),
+ * so they never collide with the older class names in legacy.css such as
+ * mt-10 or col-1, which mean something different there.
+ *
+ * legacy.css holds the older hand-written styles still used by pages that are
+ * not migrated yet. It sits in the lowest layer, so Tailwind utilities always
+ * win over it; delete its rules as pages move to utilities.
+ */
+@layer legacy, theme, base, components, utilities;
+
+@import "./legacy.css" layer(legacy);
+@import "tailwindcss/theme.css" layer(theme) prefix(tw);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(tw);
+
+@source "../../templates";
+@source "../js";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  /* Calm medium blue: not the bright #2563eb, not the dark navy. */
+  --color-brand-50: #f1f6fc;
+  --color-brand-100: #e1ebf8;
+  --color-brand-200: #c6d7f0;
+  --color-brand-300: #9dbae3;
+  --color-brand-400: #6f97d1;
+  --color-brand-500: #4f7bbf;
+  --color-brand-600: #3f67a8;
+  --color-brand-700: #355589;
+  --color-brand-800: #2e4870;
+  --color-brand-900: #293d5c;
+}
+
+/* Small set of shared components, built from Tailwind utilities. */
+@layer components {
+  .nav-item {
+    @apply tw:flex tw:shrink-0 tw:cursor-pointer tw:items-center tw:gap-3 tw:rounded-lg tw:border-0 tw:bg-transparent tw:px-3 tw:py-2 tw:text-left tw:text-[13.5px] tw:font-medium tw:whitespace-nowrap tw:text-slate-600 tw:transition-colors tw:hover:bg-slate-100 tw:hover:text-slate-900 tw:lg:w-full;
+  }
+  .nav-item.active {
+    @apply tw:bg-brand-50 tw:font-semibold tw:text-brand-700;
+  }
+  .nav-item svg,
+  .ui-btn svg,
+  .stat-badge svg {
+    @apply tw:size-[18px] tw:shrink-0 tw:fill-none tw:stroke-current;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ui-btn {
+    @apply tw:inline-flex tw:h-9 tw:cursor-pointer tw:items-center tw:justify-center tw:gap-2 tw:rounded-lg tw:border tw:border-slate-300 tw:bg-white tw:px-3.5 tw:text-[13.5px] tw:font-semibold tw:whitespace-nowrap tw:text-slate-700 tw:shadow-xs tw:transition-colors tw:hover:border-slate-400 tw:hover:bg-slate-50 tw:disabled:cursor-not-allowed tw:disabled:opacity-60;
+  }
+  .ui-btn svg {
+    @apply tw:size-4;
+  }
+  .ui-btn-primary {
+    @apply tw:border-brand-600 tw:bg-brand-600 tw:text-white tw:hover:border-brand-700 tw:hover:bg-brand-700;
+  }
+  .ui-btn-danger {
+    @apply tw:border-rose-200 tw:text-rose-600 tw:hover:border-rose-300 tw:hover:bg-rose-50;
+  }
+  .ui-card {
+    @apply tw:rounded-2xl tw:border tw:border-slate-200 tw:bg-white tw:p-5 tw:shadow-xs;
+  }
+  .ui-input {
+    @apply tw:h-10 tw:w-full tw:rounded-lg tw:border tw:border-slate-300 tw:bg-white tw:px-3 tw:text-sm tw:text-slate-800 tw:placeholder:text-slate-400 tw:focus:border-brand-500 tw:focus:ring-3 tw:focus:ring-brand-500/20 tw:focus:outline-none;
+  }
+  textarea.ui-input {
+    @apply tw:h-auto tw:py-2.5;
+  }
+  .ui-field {
+    @apply tw:flex tw:flex-col tw:gap-1.5 tw:text-sm tw:font-medium tw:text-slate-700;
+  }
+  .ui-field small {
+    @apply tw:text-xs tw:font-normal tw:text-slate-500;
+  }
+  .ui-switch {
+    @apply tw:inline-flex tw:cursor-pointer tw:items-center tw:gap-2 tw:text-sm tw:font-semibold tw:text-slate-600;
+  }
+  .ui-switch input {
+    @apply tw:size-4 tw:accent-brand-600;
+  }
+  .stat-tile {
+    @apply tw:rounded-2xl tw:border tw:border-slate-200 tw:bg-white tw:p-4 tw:shadow-xs;
+  }
+  .stat-badge {
+    @apply tw:grid tw:size-8 tw:shrink-0 tw:place-items-center tw:rounded-lg;
+  }
+  .stat-badge svg {
+    @apply tw:size-4;
+  }
+  .preset-chip {
+    @apply tw:flex tw:cursor-pointer tw:flex-col tw:items-center tw:rounded-xl tw:border tw:border-slate-200 tw:bg-white tw:px-2 tw:py-3 tw:text-slate-700 tw:transition tw:hover:border-brand-300 tw:hover:bg-brand-50;
+  }
+  .preset-chip strong {
+    @apply tw:text-lg tw:leading-none tw:font-bold;
+  }
+  .preset-chip span {
+    @apply tw:mt-1 tw:text-xs tw:text-slate-500;
+  }
+  .preset-chip.active {
+    @apply tw:border-brand-500 tw:bg-brand-50 tw:text-brand-700 tw:ring-3 tw:ring-brand-500/15;
+  }
+  .channel-tile {
+    @apply tw:flex tw:w-full tw:cursor-pointer tw:items-center tw:gap-3 tw:rounded-xl tw:border tw:border-transparent tw:bg-transparent tw:px-3 tw:py-3 tw:text-left tw:transition tw:hover:bg-slate-50;
+  }
+  .channel-tile.selected {
+    @apply tw:border-brand-200 tw:bg-brand-50/70;
+  }
+  .status-pill {
+    @apply tw:rounded-full tw:bg-slate-100 tw:px-2 tw:py-0.5 tw:text-[11px] tw:font-bold tw:text-slate-500;
+  }
+  .status-pill.is-active {
+    @apply tw:bg-emerald-50 tw:text-emerald-700;
+  }
+  .notif-chip {
+    @apply tw:cursor-pointer tw:rounded-full tw:border tw:border-slate-200 tw:bg-white tw:px-2 tw:py-0.5 tw:font-mono tw:text-xs tw:text-brand-700 tw:hover:border-brand-300 tw:hover:bg-brand-50;
+  }
+  .notif-channel-panel.is-disabled .ui-field,
+  .notif-channel-panel.is-disabled .notif-message {
+    @apply tw:opacity-60;
+  }
+  .cfg-tab {
+    @apply tw:shrink-0 tw:cursor-pointer tw:rounded-lg tw:border-0 tw:bg-transparent tw:px-3.5 tw:py-2 tw:text-sm tw:font-medium tw:whitespace-nowrap tw:text-slate-600 tw:transition-colors tw:hover:bg-slate-100 tw:hover:text-slate-900;
+  }
+  .cfg-tab.active {
+    @apply tw:bg-brand-50 tw:font-semibold tw:text-brand-700;
+  }
+}

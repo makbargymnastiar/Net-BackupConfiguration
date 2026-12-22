@@ -117,6 +117,7 @@ oxidized-node-manager/
 ├── docker-compose.yml            # Docker Compose configuration
 ├── nginx-proxy.conf              # Nginx reverse proxy configuration (with gzip)
 ├── package_deploy.sh            # One-click deployment script
+├── scripts/build-css.sh        # Build Tailwind CSS (no Node.js needed)
 ├── .env.template                # Environment variables template
 │
 ├── node_manager/                # Flask Web Application
@@ -144,8 +145,11 @@ oxidized-node-manager/
 │   │   ├── activity_log_service.py # Activity Log file (7-day retention)
 │   │   └── notification_service.py # Sends backup alerts
 │   ├── static/                  # Static resources (v1.2.0 refactored)
+│   │   ├── src/                 # Tailwind sources (edit these)
+│   │   │   ├── app.css          # Tailwind entry, theme and components
+│   │   │   └── legacy.css       # Older styles for not-yet-migrated pages
 │   │   ├── css/
-│   │   │   ├── dashboard.css
+│   │   │   ├── app.css          # Built output (run scripts/build-css.sh)
 │   │   │   ├── login.css
 │   │   │   └── force_change_password.css
 │   │   └── js/
