@@ -385,9 +385,10 @@ def oxidized_get_interval():
 
 
 @oxidized_api_bp.route("/api/oxidized/interval", methods=["PUT", "POST"])
+@admin_required
 def oxidized_set_interval():
     """Set backup interval."""
-    data = request.json
+    data = request.get_json(silent=True) or {}
     minutes = data.get("minutes")
 
     if not minutes:

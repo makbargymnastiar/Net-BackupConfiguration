@@ -498,8 +498,8 @@ const ACTION_DETAIL_PANEL_DEFAULT_HTML = `
     </svg>
     <p>No action selected</p>
     <p class="right-panel-placeholder-sub">
-      Details for Edit, History, Backup Trigger, Schedule
-      Backup, or Delete will appear here.
+      Details for Edit, History, Backup Trigger, or Delete will
+      appear here.
     </p>
   </div>
 `;
@@ -516,7 +516,6 @@ let activeDeviceAccordionSection = null;
 
 const DEVICE_ACCORDION_SECTIONS = {
   "Backup History": "backup-history",
-  "Schedule Backup": "schedule-backup",
   "Edit Node": "edit-node",
 };
 
@@ -575,7 +574,6 @@ function openDeviceManagerPanel(deviceName) {
     <div class="device-accordion">
       ${[
         ["backup-history", "Backup History"],
-        ["schedule-backup", "Schedule Backup"],
         ["edit-node", "Edit Node"],
       ]
         .map(
@@ -603,7 +601,6 @@ function openDeviceManagerPanel(deviceName) {
 function getDeviceAccordionIcon(section) {
   const paths = {
     "backup-history": '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-    "schedule-backup": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
     "edit-node": '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/>',
   };
   return `<svg class="icon device-accordion-icon" viewBox="0 0 24 24" aria-hidden="true">${paths[section] || ""}</svg>`;
@@ -638,8 +635,6 @@ function toggleDeviceAccordion(section) {
   if (wasOpen) return;
 
   if (section === "backup-history") viewVersionHistory(currentPanelDevice);
-  else if (section === "schedule-backup")
-    openDeviceOrGroupSchedule("node", currentPanelDevice);
   else if (section === "edit-node") openEditModal(currentPanelDevice);
 }
 
@@ -723,24 +718,17 @@ const LOAD_CONFIG_ICON_SVG =
 const HISTORY_ICON_SVG =
   '<svg class="icon" viewBox="0 0 24 24" fill="currentColor"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>';
 
-const SCHEDULE_ICON_SVG =
-  '<svg class="icon" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11zM7 10h5v5H7z"/></svg>';
-
 // Panel title icon keyed by action label (defaults to the pencil/edit glyph).
 const ACTION_PANEL_ICONS = {
   "Edit Node": PENCIL_ICON_SVG,
   "Load Config": LOAD_CONFIG_ICON_SVG,
   "Backup History": HISTORY_ICON_SVG,
-  "Schedule Backup": SCHEDULE_ICON_SVG,
-  "Global Schedule": SCHEDULE_ICON_SVG,
 };
 
 // Actions whose panel content is short (a small form/list): the Action section
 // sizes to its content and the Activity Log grows to fill, so there's no empty
 // gap left under the form.
 const COMPACT_ACTION_LABELS = new Set([
-  "Schedule Backup",
-  "Global Schedule",
   "Add Group",
   "Edit Group",
 ]);
@@ -1459,6 +1447,7 @@ function refreshOxidizedStatus(silent) {
       });
       reconcilePendingManualBackups(oxidizedStatus);
       refreshNodes();
+      renderBackupIntervalSummary();
       finish();
     })
     .catch((err) => {
@@ -1691,7 +1680,6 @@ function renderDevices() {
             ${
               sec.id != null
                 ? `<div class="btn-group">
-                    <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="openDeviceOrGroupSchedule('group', '${sec.id}')">Schedule</button>
                     <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="openEditGroupModal(${sec.id}, '${escapeHtml(sec.name)}', '${escapeHtml(sec.description || "")}')">Edit</button>
                     <button class="btn btn-danger" style="padding:5px 10px;font-size:12px;" onclick="deleteGroup(${sec.id})">Delete</button>
                   </div>`
@@ -2644,717 +2632,156 @@ function closeDiffModal() {
   }
 }
 
-// ============ Scheduler (automatic backup planning: global + per device/group) ============
-// Replaces the old single "backup interval (minutes)" setting. Backend endpoints expected:
-//   GET/PUT  /api/scheduler/global            -> { interval_days, time, enabled, next_run }
-//   GET      /api/scheduler/overrides         -> { overrides: [{ id, target_type, target_id, target_name, interval_days, time, enabled, next_run }] }
-//   POST     /api/scheduler/overrides         -> create override
-//   PUT      /api/scheduler/overrides/:id     -> update override
-//   DELETE   /api/scheduler/overrides/:id     -> delete override
-//
-// NOTE: these routes don't exist on the server yet (requests 404, and the
-// server's 404/error page is HTML — that's why the console showed
-// "Unexpected token '<' ... is not valid JSON"). Until the backend implements
-// them, everything below transparently falls back to the browser's
-// localStorage so the Scheduler tab still works end-to-end. The moment the
-// real routes exist and return JSON, they take over automatically — nothing
-// else needs to change here.
-let schedulerOverrides = [];
-let schedulerBackendWarned = false;
-let schedulePanelRequestId = 0;
+// ============ Backup Schedule (Oxidized interval) ============
+// Oxidized backs up every device on one global interval (the `interval` key
+// in its config). That is the only real schedule: per-device / per-group
+// schedules were never implemented server-side and have been removed.
+// Saving restarts Oxidized, which then backs up every device once.
+const BACKUP_INTERVAL_PRESETS = [30, 60, 120, 360, 720, 1440];
+let backupIntervalMinutes = null;
 
-const SCHED_LOCAL_GLOBAL_KEY = "oxi_scheduler_global_v1";
-const SCHED_LOCAL_OVERRIDES_KEY = "oxi_scheduler_overrides_v1";
-
-function schedWarnBackendMissingOnce() {
-  // Keep the on-page banner visible for as long as the fallback is in use
-  // (it's idempotent, safe to call every time a scheduler request 404s),
-  // but only spam the console once.
-  const banner = document.getElementById("scheduler-backend-warning");
-  if (banner) banner.style.display = "block";
-  if (schedulerBackendWarned) return;
-  schedulerBackendWarned = true;
-  console.warn(
-    "[Scheduler] /api/scheduler/* not found on the server yet — using local browser storage as a fallback until those routes are implemented.",
-  );
-}
-
-function schedComputeNextRun(intervalDays, time) {
-  try {
-    const parts = (time || "02:00").split(":");
-    const hh = parseInt(parts[0], 10) || 0;
-    const mm = parseInt(parts[1], 10) || 0;
-    const next = new Date();
-    next.setSeconds(0, 0);
-    next.setHours(hh, mm);
-    if (next <= new Date()) next.setDate(next.getDate() + 1);
-    return next.toISOString();
-  } catch (e) {
-    return null;
+function formatIntervalMinutes(minutes) {
+  const m = Number(minutes) || 0;
+  if (m <= 0) return "-";
+  if (m % 1440 === 0) {
+    const d = m / 1440;
+    return d === 1 ? "Every day" : `Every ${d} days`;
   }
+  if (m % 60 === 0) {
+    const h = m / 60;
+    return h === 1 ? "Every hour" : `Every ${h} hours`;
+  }
+  return `Every ${m} minutes`;
 }
 
-function schedGetLocalGlobal() {
-  try {
-    const raw = localStorage.getItem(SCHED_LOCAL_GLOBAL_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch (e) {}
-  return { interval_days: 7, time: "02:00", enabled: true, next_run: null };
+function formatScheduleTime(ms) {
+  const d = new Date(ms);
+  if (isNaN(d.getTime())) return "-";
+  const day = d.getDate();
+  const month = MONTH_ABBR_EN[d.getMonth()];
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return `${day} ${month}, ${hh}:${mm}`;
 }
 
-function schedSetLocalGlobal(data) {
-  const toStore = Object.assign({}, data, {
-    next_run: schedComputeNextRun(data.interval_days, data.time),
+// Oxidized runs each device again `interval` after its previous run, so the
+// next automatic backup is the earliest (last run + interval) across devices.
+function estimateBackupRuns() {
+  const intervalMs = (backupIntervalMinutes || 0) * 60000;
+  let lastRun = 0;
+  let nextRun = 0;
+  Object.values(oxidizedStatus || {}).forEach((status) => {
+    const last = getBackupTimestampMs(status);
+    if (!last) return;
+    if (last > lastRun) lastRun = last;
+    const next = last + intervalMs;
+    if (!nextRun || next < nextRun) nextRun = next;
   });
-  try {
-    localStorage.setItem(SCHED_LOCAL_GLOBAL_KEY, JSON.stringify(toStore));
-  } catch (e) {}
-  return toStore;
+  return { lastRun, nextRun };
 }
 
-function schedGetLocalOverrides() {
-  try {
-    const raw = localStorage.getItem(SCHED_LOCAL_OVERRIDES_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch (e) {}
-  return [];
-}
+function renderBackupIntervalSummary() {
+  const label = backupIntervalMinutes
+    ? formatIntervalMinutes(backupIntervalMinutes)
+    : "-";
+  const summary = document.getElementById("scheduler-summary-display");
+  if (summary) summary.textContent = label;
+  const current = document.getElementById("schedule-current-interval");
+  if (current) current.textContent = label;
 
-function schedSetLocalOverrides(list) {
-  try {
-    localStorage.setItem(SCHED_LOCAL_OVERRIDES_KEY, JSON.stringify(list));
-  } catch (e) {}
-}
-
-// Wraps fetch() for the scheduler API: resolves with parsed JSON on a real
-// success, or rejects with a lightweight marker whenever the route 404s,
-// errors, or returns something that isn't JSON — so callers can fall back
-// to the local store instead of throwing a parse error to the console.
-function schedApiRequest(url, options) {
-  return fetch(url, options)
-    .catch(() => Promise.reject({ backendMissing: true }))
-    .then((res) => {
-      if (!res.ok) return Promise.reject({ backendMissing: true });
-      const contentType = res.headers.get("content-type") || "";
-      if (!contentType.includes("application/json")) {
-        return Promise.reject({ backendMissing: true });
-      }
-      return res.json();
-    });
-}
-
-function frequencyDaysFromSelect(prefix) {
-  const sel = document.getElementById(prefix + "Frequency").value;
-  if (sel === "custom") {
-    const customInput = document.getElementById(prefix + "CustomDays");
-    return parseInt(customInput.value) || 1;
-  }
-  return parseInt(sel);
-}
-
-function toggleCustomFrequencyInput(prefix) {
-  const sel = document.getElementById(prefix + "Frequency").value;
-  const wrap = document.getElementById(prefix + "CustomWrap");
-  if (wrap) wrap.style.display = sel === "custom" ? "block" : "none";
-}
-
-function formatFrequencyLabel(days) {
-  days = parseInt(days);
-  if (days === 1) return "Every day";
-  if (days === 3) return "Every 3 days";
-  if (days === 7) return "Every week";
-  if (days === 30) return "Every month";
-  return `Every ${days} day(s)`;
-}
-
-function applyFrequencyToSelect(prefix, days) {
-  const knownValues = ["1", "3", "7", "30"];
-  const daysStr = String(days);
-  const select = document.getElementById(prefix + "Frequency");
-  const customWrap = document.getElementById(prefix + "CustomWrap");
-  if (knownValues.includes(daysStr)) {
-    select.value = daysStr;
-    if (customWrap) customWrap.style.display = "none";
-  } else {
-    select.value = "custom";
-    const customInput = document.getElementById(prefix + "CustomDays");
-    if (customInput) customInput.value = daysStr;
-    if (customWrap) customWrap.style.display = "block";
-  }
-}
-
-function updateSchedulerSummaryBadge(data) {
-  const el = document.getElementById("scheduler-summary-display");
-  if (!el) return;
-  if (!data || data.enabled === false) {
-    el.textContent = "Disabled";
-    return;
-  }
-  el.textContent = `${formatFrequencyLabel(data.interval_days || 1)}${data.time ? " @ " + data.time : ""}`;
-}
-
-function applySchedulerGlobalData(data) {
-  applyFrequencyToSelect("schedulerGlobal", data.interval_days || 7);
-  document.getElementById("schedulerGlobalTime").value = data.time || "02:00";
-  document.getElementById("schedulerGlobalEnabled").checked =
-    data.enabled !== false;
-  const nextEl = document.getElementById("scheduler-global-next");
+  const { lastRun, nextRun } = estimateBackupRuns();
+  const lastEl = document.getElementById("schedule-last-run");
+  if (lastEl) lastEl.textContent = lastRun ? formatScheduleTime(lastRun) : "No backup yet";
+  const nextEl = document.getElementById("schedule-next-run");
   if (nextEl) {
-    const statusText =
-      data.enabled === false
-        ? "Disabled"
-        : `${formatFrequencyLabel(data.interval_days || 1)}${data.time ? " @ " + data.time : ""}`;
-    const nextRunText = data.next_run
-      ? ` · ${"Next run"}: ${new Date(data.next_run).toLocaleString()}`
-      : "";
-    nextEl.textContent = statusText + nextRunText;
+    if (!backupIntervalMinutes || !nextRun) nextEl.textContent = "-";
+    else if (nextRun <= Date.now()) nextEl.textContent = "Due now";
+    else nextEl.textContent = `≈ ${formatScheduleTime(nextRun)}`;
   }
-  updateSchedulerSummaryBadge(data);
-}
 
-function loadSchedulerSettings() {
-  schedApiRequest("/api/scheduler/global")
-    .then((data) => {
-      applySchedulerGlobalData(data);
-    })
-    .catch(() => {
-      schedWarnBackendMissingOnce();
-      applySchedulerGlobalData(schedGetLocalGlobal());
-    });
-
-  loadSchedulerOverrides();
-}
-
-function openGlobalSchedule() {
-  // Show in the Right Panel (like the other schedule actions), not a centered,
-  // blurred modal.
-  revealModalInActionPanel("globalScheduleModal", "", "Global Schedule");
-}
-
-function closeGlobalScheduleModal() {
-  document.getElementById("globalScheduleModal").classList.remove("show");
-  resetActionPanelIfShowing("globalScheduleModal");
-}
-
-function saveGlobalSchedule(e) {
-  e.preventDefault();
-  const payload = {
-    interval_days: frequencyDaysFromSelect("schedulerGlobal"),
-    time: document.getElementById("schedulerGlobalTime").value,
-    enabled: document.getElementById("schedulerGlobalEnabled").checked,
-  };
-
-  // The global schedule is all-or-nothing: saving it replaces every per-device
-  // and per-group override, so warn first when exceptions exist (destructive).
-  const overrideCount = (schedulerOverrides || []).length;
-  if (overrideCount > 0) {
-    const label = `${formatFrequencyLabel(payload.interval_days)} @ ${payload.time}`;
-    confirmAction(
-      `Saving the Global Schedule (${label}) will delete all ${overrideCount} per-device/group schedule(s) and apply this schedule to ALL groups and devices. Continue?`,
-      () => performGlobalScheduleSave(payload),
+  document.querySelectorAll("[data-interval-preset]").forEach((chip) => {
+    chip.classList.toggle(
+      "active",
+      Number(chip.dataset.intervalPreset) === Number(backupIntervalMinutes),
     );
-    return;
-  }
-  performGlobalScheduleSave(payload);
-}
-
-function performGlobalScheduleSave(payload) {
-  const clearServerOverrides = () =>
-    Promise.all(
-      (schedulerOverrides || []).map((o) =>
-        schedApiRequest(`/api/scheduler/overrides/${o.id}`, {
-          method: "DELETE",
-        }).catch(() => {}),
-      ),
-    );
-
-  schedApiRequest("/api/scheduler/global", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  })
-    .then((data) => {
-      if (data.success === false) {
-        showInfoToast(data.error || "Failed to save global schedule", true);
-        return;
-      }
-      // Global wins over everything: drop all per-item overrides server-side.
-      clearServerOverrides().then(() => {
-        schedulerOverrides = [];
-        showInfoToast(
-          "Global Schedule Saved — all groups and devices now follow it",
-        );
-        closeGlobalScheduleModal();
-        loadSchedulerSettings();
-      });
-    })
-    .catch(() => {
-      schedWarnBackendMissingOnce();
-      schedSetLocalGlobal(payload);
-      // Mirror the wipe in the local store so the Scheduler table reflects it.
-      schedSetLocalOverrides([]);
-      schedulerOverrides = [];
-      showInfoToast(
-        "Global Schedule Saved locally — all per-device/group schedules were cleared so everything follows the global one (server scheduler API isn't set up yet)",
-      );
-      closeGlobalScheduleModal();
-      loadSchedulerSettings();
-    });
-}
-
-function loadSchedulerOverrides() {
-  return schedApiRequest("/api/scheduler/overrides")
-    .then((data) => {
-      schedulerOverrides = data.overrides || [];
-      renderSchedulerOverrides(schedulerOverrides);
-      return schedulerOverrides;
-    })
-    .catch(() => {
-      schedWarnBackendMissingOnce();
-      schedulerOverrides = schedGetLocalOverrides();
-      renderSchedulerOverrides(schedulerOverrides);
-      return schedulerOverrides;
-    });
-}
-
-function renderSchedulerOverrides(list) {
-  const tbody = document.getElementById("schedulerOverridesList");
-  if (!tbody) return;
-  list = list || [];
-  // This table now lists ONLY the individual exceptions (per-device / per-group
-  // schedules). Everything else follows the Global Schedule and is shown in the
-  // Global card's member list. Saving a Global Schedule empties this table.
-  if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);">${"No individual schedules — every group and device follows the Global Schedule"}</td></tr>`;
-    renderGlobalMembersList();
-    return;
-  }
-  tbody.innerHTML = list
-    .map(
-      (o) => `
-        <tr>
-            <td>${
-              o.target_type === "group"
-                ? '<span style="background:#e3f2fd;padding:2px 8px;border-radius:12px;font-size:12px;">' +
-                  escapeHtml(o.target_name) +
-                  "</span>"
-                : escapeHtml(o.target_name)
-            }</td>
-            <td>${formatFrequencyLabel(o.interval_days)}</td>
-            <td>${escapeHtml(o.time || "-")}</td>
-            <td>${
-              o.enabled === false
-                ? `<span style="color:var(--danger);">${"Disabled"}</span>`
-                : `<span style="color:var(--success);">${"Enabled"}</span>`
-            }</td>
-            <td>${o.next_run ? new Date(o.next_run).toLocaleString() : "-"}</td>
-        </tr>
-    `,
-    )
-    .join("");
-  renderGlobalMembersList();
-}
-
-// Groups & devices currently covered by the Global Schedule = everything that
-// has no individual override of its own (and, for a device, whose group isn't
-// overridden either). Kept in sync with the overrides table.
-function renderGlobalMembersList() {
-  const el = document.getElementById("schedulerGlobalMembers");
-  if (!el) return;
-  const ov = schedulerOverrides || [];
-  // Nothing carved out yet: the entire inventory follows the global schedule,
-  // so collapse it into one tidy summary instead of a chip per group/device.
-  // As soon as any group or device gets its own (non-global) schedule, this
-  // switches to enumerating exactly which groups/devices still follow global.
-  if (ov.length === 0) {
-    el.innerHTML = `<span class="global-member-chip all">All groups and devices are in the global schedule</span>`;
-    return;
-  }
-  const overriddenGroupIds = new Set(
-    ov.filter((o) => o.target_type === "group").map((o) => String(o.target_id)),
-  );
-  const overriddenNodeNames = new Set(
-    ov.filter((o) => o.target_type === "node").map((o) => String(o.target_name)),
-  );
-  const chips = [];
-  (allGroups || []).forEach((g) => {
-    if (!overriddenGroupIds.has(String(g.id))) {
-      chips.push(
-        `<span class="global-member-chip group">${escapeHtml(g.name)}</span>`,
-      );
-    }
   });
-  (allNodes || []).forEach((n) => {
-    if (
-      overriddenGroupIds.has(String(n.group_id)) ||
-      overriddenNodeNames.has(String(n.name))
-    )
-      return;
-    chips.push(`<span class="global-member-chip">${escapeHtml(n.name)}</span>`);
-  });
-  el.innerHTML = chips.length
-    ? chips.join("")
-    : `<span class="caption">No groups or devices are on the global schedule.</span>`;
 }
 
-function onScheduleOverrideTypeChange() {
-  const type = document.getElementById("scheduleOverrideType").value;
-  const targetSelect = document.getElementById("scheduleOverrideTarget");
-  const label = document.getElementById("scheduleOverrideTargetLabel");
-  if (type === "group") {
-    if (label) label.textContent = "Group";
-    targetSelect.innerHTML = (allGroups || [])
-      .map((g) => `<option value="${g.id}">${escapeHtml(g.name)}</option>`)
-      .join("");
+function setBackupIntervalForm(minutes) {
+  const valueInput = document.getElementById("scheduleIntervalValue");
+  const unitSelect = document.getElementById("scheduleIntervalUnit");
+  if (!valueInput || !unitSelect) return;
+  const m = Number(minutes) || 0;
+  if (m && m % 1440 === 0) {
+    valueInput.value = m / 1440;
+    unitSelect.value = "1440";
+  } else if (m && m % 60 === 0) {
+    valueInput.value = m / 60;
+    unitSelect.value = "60";
   } else {
-    if (label) label.textContent = "Hostname";
-    targetSelect.innerHTML = (allNodes || [])
-      .map(
-        (n) =>
-          `<option value="${escapeHtml(n.name)}">${escapeHtml(n.name)}</option>`,
-      )
-      .join("");
-  }
-  updateSchedInheritNote();
-}
-
-// Clarifies, inside the Schedule popup, whether the picked device/group already
-// has its own schedule or is just inheriting the Global one. Without this the
-// default prefill ("Every week @ 02:00") looked identical to the global
-// schedule, so saving a global schedule appeared to have overwritten every
-// group — in reality group/device overrides are stored separately and are
-// never touched by a global save.
-function updateSchedInheritNote() {
-  const note = document.getElementById("schedInheritNote");
-  if (!note) return;
-  const type = document.getElementById("scheduleOverrideType").value;
-  const targetVal = document.getElementById("scheduleOverrideTarget").value;
-  const kind = type === "group" ? "group" : "device";
-  const existing = targetVal
-    ? findScheduleOverrideForTarget(type, targetVal)
-    : null;
-  // Reflect the live Global form fields so the note matches what the user set.
-  const gDays = frequencyDaysFromSelect("schedulerGlobal");
-  const gTime = document.getElementById("schedulerGlobalTime").value || "02:00";
-  const gLabel = `${formatFrequencyLabel(gDays)} @ ${gTime}`;
-  if (existing) {
-    note.className = "sched-inherit-note has-own";
-    note.innerHTML =
-      `This ${kind} has its <strong>own schedule</strong> ` +
-      `(${formatFrequencyLabel(existing.interval_days)} @ ${existing.time || "02:00"}) that currently overrides the Global Schedule. ` +
-      `Heads up: <strong>saving a new Global Schedule will remove this exception</strong> and make this ${kind} follow the global one.`;
-  } else {
-    note.className = "sched-inherit-note follows";
-    note.innerHTML =
-      `No individual schedule yet — this ${kind} follows the <strong>Global Schedule</strong> ` +
-      `(<strong>${escapeHtml(gLabel)}</strong>). Saving here creates a separate schedule for this ${kind} only; ` +
-      `the Global Schedule and other groups/devices stay unchanged.`;
+    valueInput.value = m || "";
+    unitSelect.value = "1";
   }
 }
 
-function findScheduleOverrideForTarget(type, target) {
-  return (schedulerOverrides || []).find((o) => {
-    if (o.target_type !== type) return false;
-    return type === "group"
-      ? String(o.target_id) === String(target)
-      : String(o.target_name) === String(target);
+function selectBackupIntervalPreset(minutes) {
+  setBackupIntervalForm(minutes);
+  document.querySelectorAll("[data-interval-preset]").forEach((chip) => {
+    chip.classList.toggle("active", Number(chip.dataset.intervalPreset) === minutes);
   });
 }
 
-// Opens the schedule popup for a specific device or group (from the row's
-// "Schedule" button). Re-uses an existing override for that target instead
-// of creating a duplicate, if one is already configured.
-function openDeviceOrGroupSchedule(type, target) {
-  if (type !== "node" && deviceAccordionActive) renderActionPanelPlaceholder();
-  const isCurrentPanelNode =
-    type === "node" &&
-    deviceAccordionActive &&
-    currentPanelDevice === target &&
-    activeDeviceAccordionSection === "schedule-backup";
-  const schedulePanel = isCurrentPanelNode
-    ? document.getElementById("device-accordion-schedule-backup")
-    : null;
-  const requestId = ++schedulePanelRequestId;
-  if (isCurrentPanelNode && schedulePanel) {
-    schedulePanel.hidden = false;
-    schedulePanel.classList.remove("closing");
-    schedulePanel.style.removeProperty("display");
-    const existing = findScheduleOverrideForTarget(type, target);
-    openScheduleOverrideModal(existing ? existing.id : null, type, target);
-  }
-  return loadSchedulerOverrides().then(() => {
-    if (
-      requestId !== schedulePanelRequestId ||
-      (isCurrentPanelNode &&
-        (!deviceAccordionActive ||
-          currentPanelDevice !== target ||
-          activeDeviceAccordionSection !== "schedule-backup"))
-    ) {
-      return;
-    }
-    const existing = findScheduleOverrideForTarget(type, target);
-    openScheduleOverrideModal(existing ? existing.id : null, type, target);
-  });
-}
-
-function openScheduleOverrideModal(id, presetType, presetTarget) {
-  let contextName = presetTarget || "";
-  if (presetType === "group" && presetTarget) {
-    const g = (allGroups || []).find(
-      (grp) => String(grp.id) === String(presetTarget),
-    );
-    contextName = g ? g.name : presetTarget;
-  } else if (id) {
-    const existing = schedulerOverrides.find(
-      (o) => String(o.id) === String(id),
-    );
-    if (existing) {
-      contextName =
-        existing.target_type === "group"
-          ? existing.target_name
-          : existing.target_name;
-    }
-  }
-  revealModalInActionPanel(
-    "scheduleOverrideModal",
-    contextName,
-    "Schedule Backup",
-  );
-  document.getElementById("editScheduleOverrideId").value = id || "";
-  document.getElementById("schedule-override-title").textContent = id
-    ? "Edit Schedule Override"
-    : "Add Schedule Override";
-
-  document.getElementById("scheduleOverrideType").value = presetType || "node";
-  onScheduleOverrideTypeChange();
-  applyFrequencyToSelect("scheduleOverride", 7);
-  document.getElementById("scheduleOverrideTime").value = "02:00";
-
-  if (id) {
-    const existing = schedulerOverrides.find(
-      (o) => String(o.id) === String(id),
-    );
-    if (existing) {
-      document.getElementById("scheduleOverrideType").value =
-        existing.target_type;
-      onScheduleOverrideTypeChange();
-      document.getElementById("scheduleOverrideTarget").value =
-        existing.target_type === "group"
-          ? existing.target_id
-          : existing.target_name;
-      applyFrequencyToSelect("scheduleOverride", existing.interval_days || 7);
-      document.getElementById("scheduleOverrideTime").value =
-        existing.time || "02:00";
-    }
-  } else if (presetTarget) {
-    // Opened from a specific device/group row: pre-select that target.
-    document.getElementById("scheduleOverrideTarget").value = presetTarget;
-  }
-
-  updateSchedInheritNote();
-
-  // Only an existing schedule can be removed; add/remove that action here so
-  // the whole lifecycle (create/edit/delete) stays on the device/group popup.
-  const cancelBtn = document.getElementById("sched-override-cancel");
-  const actionsRow = cancelBtn ? cancelBtn.parentElement : null;
-  let removeBtn = document.getElementById("sched-override-remove");
-  if (id) {
-    if (!removeBtn && actionsRow) {
-      removeBtn = document.createElement("button");
-      removeBtn.type = "button";
-      removeBtn.id = "sched-override-remove";
-      removeBtn.className = "btn btn-danger flex-1";
-      removeBtn.textContent = "Delete";
-      actionsRow.appendChild(removeBtn);
-    }
-    if (removeBtn) {
-      removeBtn.style.display = "";
-      removeBtn.onclick = function () {
-        deleteScheduleOverride(id);
-        closeScheduleOverrideModal();
-      };
-    }
-  } else if (removeBtn) {
-    removeBtn.style.display = "none";
-  }
-}
-
-function closeScheduleOverrideModal() {
-  document.getElementById("scheduleOverrideModal").classList.remove("show");
-  resetActionPanelIfShowing("scheduleOverrideModal");
-}
-
-// When a GROUP schedule is saved, devices in that group whose individual
-// schedule is identical to the group's become redundant: they are removed so
-// those devices simply follow the group schedule. Device schedules that
-// differ (e.g. group weekly vs device every-3-days) are kept — the device
-// override still wins over the group.
-function findRedundantNodeOverrides(list, groupName, sched) {
-  // Nodes carry their group as group_name (+ group_id when loaded from the
-  // API), so membership is matched on the id first and the name as fallback.
-  const inGroup = (n) =>
-    (sched.target_id != null &&
-      String(n.group_id) === String(sched.target_id)) ||
-    (n.group_name || n.group) === groupName;
-  const members = new Set(
-    (allNodes || []).filter(inGroup).map((n) => n.name),
-  );
-  return (list || []).filter(
-    (o) =>
-      o.target_type === "node" &&
-      members.has(o.target_name) &&
-      String(o.interval_days) === String(sched.interval_days) &&
-      (o.time || "") === (sched.time || ""),
-  );
-}
-
-function saveScheduleOverride(e) {
-  e.preventDefault();
-  const id = document.getElementById("editScheduleOverrideId").value;
-  const targetType = document.getElementById("scheduleOverrideType").value;
-  const targetValue = document.getElementById("scheduleOverrideTarget").value;
-
-  if (!targetValue) {
-    showInfoToast("Please select a device or group", true);
-    return;
-  }
-
-  const resolvedTargetName =
-    targetType === "group"
-      ? (
-          (allGroups || []).find((g) => String(g.id) === String(targetValue)) ||
-          {}
-        ).name || targetValue
-      : targetValue;
-
-  const payload = {
-    target_type: targetType,
-    target_id: targetType === "group" ? targetValue : null,
-    target_name: resolvedTargetName,
-    interval_days: frequencyDaysFromSelect("scheduleOverride"),
-    time: document.getElementById("scheduleOverrideTime").value,
-    enabled: true,
-  };
-
-  const method = id ? "PUT" : "POST";
-  const url = id
-    ? `/api/scheduler/overrides/${id}`
-    : "/api/scheduler/overrides";
-  let mergedCount = 0;
-
-  schedApiRequest(url, {
-    method: method,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  })
+function loadBackupInterval() {
+  return fetch("/api/oxidized/interval")
+    .then((r) => r.json())
     .then((data) => {
-      if (data.success === false) {
-        showInfoToast(data.error || "Failed to save schedule", true);
-        return;
-      }
-      const done = () => {
-        showInfoToast(
-          (id ? "Schedule Override Updated" : "Schedule Override Added") +
-            ` (${resolvedTargetName})` +
-            (mergedCount
-              ? ` — ${mergedCount} identical device schedule(s) now follow the group`
-              : ""),
-        );
-        closeScheduleOverrideModal();
-        loadSchedulerOverrides();
-      };
-      if (targetType === "group") {
-        const redundants = findRedundantNodeOverrides(
-          schedulerOverrides,
-          resolvedTargetName,
-          payload,
-        );
-        if (redundants.length) {
-          mergedCount = redundants.length;
-          Promise.all(
-            redundants.map((o) =>
-              schedApiRequest(`/api/scheduler/overrides/${o.id}`, {
-                method: "DELETE",
-              }).catch(() => {}),
-            ),
-          ).then(done);
-          return;
-        }
-      }
-      done();
+      backupIntervalMinutes = Number(data.interval_minutes) || null;
+      setBackupIntervalForm(backupIntervalMinutes);
+      renderBackupIntervalSummary();
     })
     .catch(() => {
-      schedWarnBackendMissingOnce();
-      const list = schedGetLocalOverrides();
-      if (id) {
-        const idx = list.findIndex((o) => String(o.id) === String(id));
-        if (idx !== -1) list[idx] = Object.assign({}, list[idx], payload);
-      } else {
-        payload.id = "local-" + Date.now();
-        payload.next_run = schedComputeNextRun(
-          payload.interval_days,
-          payload.time,
-        );
-        list.push(payload);
-      }
-      // Local mirror of the group-inheritance rule (see above).
-      if (targetType === "group") {
-        const redundantIds = new Set(
-          findRedundantNodeOverrides(list, resolvedTargetName, payload).map(
-            (o) => String(o.id),
-          ),
-        );
-        if (redundantIds.size) {
-          mergedCount = redundantIds.size;
-          for (let i = list.length - 1; i >= 0; i--) {
-            if (redundantIds.has(String(list[i].id))) list.splice(i, 1);
-          }
-        }
-      }
-      schedSetLocalOverrides(list);
-      showInfoToast(
-        (id ? "Schedule Override Updated" : "Schedule Override Added") +
-          ` (${resolvedTargetName})` +
-          " locally (server scheduler API isn't set up yet)" +
-          (mergedCount
-            ? ` — ${mergedCount} identical device schedule(s) now follow the group`
-            : ""),
-      );
-      closeScheduleOverrideModal();
-      loadSchedulerOverrides();
+      const summary = document.getElementById("scheduler-summary-display");
+      if (summary) summary.textContent = "Unavailable";
     });
 }
 
-function deleteScheduleOverride(id) {
-  // Name the target (device or group) in the popup so it's clear which
-  // schedule is being removed. Blocking: Delete/Cancel must be picked first.
-  const ov = (schedulerOverrides || []).find(
-    (o) => String(o.id) === String(id),
-  );
-  const label = ov && ov.target_name ? ` (${ov.target_name})` : "";
+function saveBackupInterval(event) {
+  if (event) event.preventDefault();
+  const value = Number(document.getElementById("scheduleIntervalValue").value);
+  const unit = Number(document.getElementById("scheduleIntervalUnit").value);
+  const minutes = Math.round(value * unit);
+  if (!Number.isFinite(minutes) || minutes < 5 || minutes > 10080) {
+    showInfoToast("Interval must be between 5 minutes and 7 days", true);
+    return;
+  }
   confirmAction(
-    `Delete this backup schedule${label}? This cannot be undone.`,
+    `Back up every device ${formatIntervalMinutes(minutes).toLowerCase()}? Oxidized will restart and back up all devices once right away.`,
     () => {
-      schedApiRequest(`/api/scheduler/overrides/${id}`, { method: "DELETE" })
+      const button = document.getElementById("btn-save-interval");
+      if (button) button.disabled = true;
+      fetch("/api/oxidized/interval", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ minutes }),
+      })
+        .then((r) => r.json())
         .then((data) => {
-          if (data.success === false) {
-            showInfoToast(data.error || "Failed to delete schedule", true);
+          if (!data.success) {
+            showInfoToast(data.error || "Failed to save backup interval", true);
             return;
           }
-          showInfoToast(`Schedule Override Deleted${label}`);
-          loadSchedulerOverrides();
+          backupIntervalMinutes = data.interval_minutes;
+          const cfgInterval = document.getElementById("cfg-interval");
+          if (cfgInterval) cfgInterval.value = data.interval_seconds;
+          renderBackupIntervalSummary();
+          showInfoToast(`Backup schedule saved (${formatIntervalMinutes(minutes)})`);
         })
-        .catch(() => {
-          schedWarnBackendMissingOnce();
-          const list = schedGetLocalOverrides().filter(
-            (o) => String(o.id) !== String(id),
-          );
-          schedSetLocalOverrides(list);
-          showInfoToast(`Schedule Override Deleted${label}`);
-          loadSchedulerOverrides();
+        .catch(() => showInfoToast("Failed to save backup interval", true))
+        .finally(() => {
+          if (button) button.disabled = false;
         });
     },
-    { danger: true, confirmLabel: "Delete", blocking: true },
+    { confirmLabel: "Save & Restart" },
   );
 }
 
@@ -5109,24 +4536,144 @@ function showSelectedDiff() {
     });
 }
 
-// ============ Notifications (Slack / Telegram / Email) ============
-// Secrets (webhook URL, bot token, SMTP password) are never sent back by the
-// server; an empty secret field on save keeps the stored value.
-function setNotificationSecretHint(id, isStored) {
+// ============ Notifications (Telegram / Slack / Email) ============
+// One channel is edited at a time (picked from the icon tiles). Each channel
+// keeps its own message template with {placeholders}. Secrets (webhook URL,
+// bot token, SMTP password) are never sent back by the server; an empty
+// secret field on save keeps the stored value.
+const NOTIFICATION_CHANNELS = {
+  telegram: {
+    label: "Telegram",
+    toggle: "notifTelegramEnabled",
+    template: "notifTelegramTemplate",
+  },
+  slack: {
+    label: "Slack",
+    toggle: "notifSlackEnabled",
+    template: "notifSlackTemplate",
+  },
+  email: {
+    label: "Email",
+    toggle: "notifEmailEnabled",
+    template: "notifEmailTemplate",
+    subject: "notifEmailSubject",
+  },
+};
+let activeNotificationChannel = "telegram";
+let notificationTemplateHelp = {
+  fields: [],
+  default_template: "",
+  default_subject: "{title}",
+  sample: {},
+};
+let lastFocusedNotificationField = null;
+
+function setNotificationSecretHint(id, isStored, emptyText) {
   const hint = document.getElementById(id);
-  if (hint) hint.textContent = isStored ? "Saved. Leave blank to keep it." : "";
+  if (!hint) return;
+  if (!hint.dataset.emptyText) hint.dataset.emptyText = emptyText || hint.textContent;
+  hint.textContent = isStored
+    ? "Saved. Leave blank to keep the current value."
+    : hint.dataset.emptyText;
 }
 
-function updateNotificationCardStates() {
-  [
-    ["slack", "notifSlackEnabled"],
-    ["telegram", "notifTelegramEnabled"],
-    ["email", "notifEmailEnabled"],
-  ].forEach(([channel, toggleId]) => {
-    const card = document.querySelector(`.notif-card[data-channel="${channel}"]`);
-    const toggle = document.getElementById(toggleId);
-    if (card && toggle) card.classList.toggle("is-disabled", !toggle.checked);
+function renderNotificationTemplate(template) {
+  const sample = notificationTemplateHelp.sample || {};
+  return String(template || "").replace(/\{(\w+)\}/g, (match, key) =>
+    Object.prototype.hasOwnProperty.call(sample, key) ? String(sample[key]) : match,
+  );
+}
+
+function updateNotificationPreview() {
+  const config = NOTIFICATION_CHANNELS[activeNotificationChannel];
+  if (!config) return;
+  const body = document.getElementById(config.template);
+  const preview = document.getElementById("notifPreviewBody");
+  if (preview && body) preview.textContent = renderNotificationTemplate(body.value);
+  const subjectPreview = document.getElementById("notifPreviewSubject");
+  if (subjectPreview) {
+    if (config.subject) {
+      const subject = document.getElementById(config.subject);
+      subjectPreview.hidden = false;
+      subjectPreview.textContent = `Subject: ${renderNotificationTemplate(subject ? subject.value : "")}`;
+    } else {
+      subjectPreview.hidden = true;
+    }
+  }
+}
+
+function updateNotificationChannelStates() {
+  Object.entries(NOTIFICATION_CHANNELS).forEach(([channel, config]) => {
+    const toggle = document.getElementById(config.toggle);
+    const enabled = !!(toggle && toggle.checked);
+    const pill = document.querySelector(`[data-channel-status="${channel}"]`);
+    if (pill) {
+      pill.textContent = enabled ? "Active" : "Off";
+      pill.classList.toggle("is-active", enabled);
+    }
+    const panel = document.querySelector(`.notif-channel-panel[data-channel="${channel}"]`);
+    if (panel) panel.classList.toggle("is-disabled", !enabled);
   });
+}
+
+function selectNotificationChannel(channel) {
+  if (!NOTIFICATION_CHANNELS[channel]) return;
+  activeNotificationChannel = channel;
+  document.querySelectorAll("[data-channel-tile]").forEach((tile) => {
+    const selected = tile.dataset.channelTile === channel;
+    tile.classList.toggle("selected", selected);
+    tile.setAttribute("aria-selected", selected ? "true" : "false");
+  });
+  document.querySelectorAll(".notif-channel-panel").forEach((panel) => {
+    panel.hidden = panel.dataset.channel !== channel;
+  });
+  // The placeholder chips and preview follow the selected channel's message.
+  const tools = document.getElementById("notifTemplateTools");
+  const messageBox = document.querySelector(`[data-template-for="${channel}"]`);
+  if (tools && messageBox) messageBox.appendChild(tools);
+  lastFocusedNotificationField = document.getElementById(
+    NOTIFICATION_CHANNELS[channel].template,
+  );
+  const testButton = document.getElementById("btn-test-notification");
+  if (testButton) testButton.textContent = `Save & send test to ${NOTIFICATION_CHANNELS[channel].label}`;
+  updateNotificationPreview();
+}
+
+function renderNotificationPlaceholders() {
+  const list = document.getElementById("notifPlaceholderList");
+  if (!list) return;
+  list.innerHTML = (notificationTemplateHelp.fields || [])
+    .map(
+      (field) =>
+        `<button type="button" class="notif-chip" onclick="insertNotificationPlaceholder('${escapeHtml(field)}')">{${escapeHtml(field)}}</button>`,
+    )
+    .join("");
+}
+
+function insertNotificationPlaceholder(field) {
+  const config = NOTIFICATION_CHANNELS[activeNotificationChannel];
+  let target = lastFocusedNotificationField;
+  const allowed = [config.template, config.subject].filter(Boolean);
+  if (!target || !allowed.includes(target.id)) target = document.getElementById(config.template);
+  if (!target) return;
+  const token = `{${field}}`;
+  const start = target.selectionStart != null ? target.selectionStart : target.value.length;
+  const end = target.selectionEnd != null ? target.selectionEnd : target.value.length;
+  target.value = target.value.slice(0, start) + token + target.value.slice(end);
+  target.focus();
+  target.selectionStart = target.selectionEnd = start + token.length;
+  updateNotificationPreview();
+}
+
+function resetNotificationTemplate() {
+  const config = NOTIFICATION_CHANNELS[activeNotificationChannel];
+  const body = document.getElementById(config.template);
+  if (body) body.value = notificationTemplateHelp.default_template || "";
+  if (config.subject) {
+    const subject = document.getElementById(config.subject);
+    if (subject) subject.value = notificationTemplateHelp.default_subject || "{title}";
+  }
+  updateNotificationPreview();
 }
 
 function applyNotificationSettings(settings) {
@@ -5136,19 +4683,22 @@ function applyNotificationSettings(settings) {
   const telegram = s.telegram || {};
   const email = s.email || {};
   const byId = (id) => document.getElementById(id);
+  const fallbackTemplate = notificationTemplateHelp.default_template || "";
 
   byId("notifOnFailure").checked = !!events.on_failure;
   byId("notifOnChange").checked = !!events.on_change;
   byId("notifOnNoChange").checked = !!events.on_success_no_change;
 
-  byId("notifSlackEnabled").checked = !!slack.enabled;
-  byId("notifSlackWebhook").value = "";
-  setNotificationSecretHint("notifSlackWebhookHint", slack.has_webhook_url);
-
   byId("notifTelegramEnabled").checked = !!telegram.enabled;
   byId("notifTelegramToken").value = "";
   byId("notifTelegramChat").value = telegram.chat_id || "";
+  byId("notifTelegramTemplate").value = telegram.template || fallbackTemplate;
   setNotificationSecretHint("notifTelegramTokenHint", telegram.has_bot_token);
+
+  byId("notifSlackEnabled").checked = !!slack.enabled;
+  byId("notifSlackWebhook").value = "";
+  byId("notifSlackTemplate").value = slack.template || fallbackTemplate;
+  setNotificationSecretHint("notifSlackWebhookHint", slack.has_webhook_url);
 
   byId("notifEmailEnabled").checked = !!email.enabled;
   byId("notifEmailHost").value = email.host || "";
@@ -5158,17 +4708,27 @@ function applyNotificationSettings(settings) {
   byId("notifEmailPassword").value = "";
   byId("notifEmailFrom").value = email.from_addr || "";
   byId("notifEmailTo").value = email.to_addrs || "";
-  setNotificationSecretHint("notifEmailPasswordHint", email.has_password);
+  byId("notifEmailSubject").value =
+    email.subject_template || notificationTemplateHelp.default_subject || "{title}";
+  byId("notifEmailTemplate").value = email.template || fallbackTemplate;
+  setNotificationSecretHint("notifEmailPasswordHint", email.has_password, "Use an app password for Gmail / Microsoft 365.");
 
-  updateNotificationCardStates();
+  updateNotificationChannelStates();
+  updateNotificationPreview();
 }
 
 function loadNotificationSettings() {
   return fetch("/api/notifications/settings")
     .then((r) => r.json())
     .then((data) => {
-      if (data.success) applyNotificationSettings(data.settings);
-      else showInfoToast(data.error || "Failed to load notification settings", true);
+      if (!data.success) {
+        showInfoToast(data.error || "Failed to load notification settings", true);
+        return;
+      }
+      if (data.template_help) notificationTemplateHelp = data.template_help;
+      renderNotificationPlaceholders();
+      applyNotificationSettings(data.settings);
+      selectNotificationChannel(activeNotificationChannel);
     })
     .catch(() => showInfoToast("Failed to load notification settings", true));
 }
@@ -5181,14 +4741,16 @@ function collectNotificationSettings() {
       on_change: byId("notifOnChange").checked,
       on_success_no_change: byId("notifOnNoChange").checked,
     },
-    slack: {
-      enabled: byId("notifSlackEnabled").checked,
-      webhook_url: byId("notifSlackWebhook").value.trim(),
-    },
     telegram: {
       enabled: byId("notifTelegramEnabled").checked,
       bot_token: byId("notifTelegramToken").value.trim(),
       chat_id: byId("notifTelegramChat").value.trim(),
+      template: byId("notifTelegramTemplate").value,
+    },
+    slack: {
+      enabled: byId("notifSlackEnabled").checked,
+      webhook_url: byId("notifSlackWebhook").value.trim(),
+      template: byId("notifSlackTemplate").value,
     },
     email: {
       enabled: byId("notifEmailEnabled").checked,
@@ -5199,12 +4761,16 @@ function collectNotificationSettings() {
       password: byId("notifEmailPassword").value,
       from_addr: byId("notifEmailFrom").value.trim(),
       to_addrs: byId("notifEmailTo").value.trim(),
+      subject_template: byId("notifEmailSubject").value,
+      template: byId("notifEmailTemplate").value,
     },
   };
 }
 
-function saveNotificationSettings(event) {
+// Resolves true when saved, false otherwise (the error is already shown).
+function saveNotificationSettings(event, options) {
   if (event) event.preventDefault();
+  const quiet = options && options.quiet;
   const button = document.getElementById("btn-save-notifications");
   if (button) button.disabled = true;
   return fetch("/api/notifications/settings", {
@@ -5216,34 +4782,63 @@ function saveNotificationSettings(event) {
     .then((data) => {
       if (data.success) {
         applyNotificationSettings(data.settings);
-        showInfoToast("Notification settings saved");
-      } else {
-        showInfoToast(data.error || "Failed to save notification settings", true);
+        if (!quiet) showInfoToast("Notification settings saved");
+        return true;
       }
+      showInfoToast(data.error || "Failed to save notification settings", true);
+      return false;
     })
-    .catch(() => showInfoToast("Failed to save notification settings", true))
+    .catch(() => {
+      showInfoToast("Failed to save notification settings", true);
+      return false;
+    })
     .finally(() => {
       if (button) button.disabled = false;
     });
 }
 
 function testNotification(channel) {
-  const label = { slack: "Slack", telegram: "Telegram", email: "Email" }[channel] || channel;
-  showInfoToast(`Sending test to ${label}...`);
-  return fetch(`/api/notifications/test/${encodeURIComponent(channel)}`, {
-    method: "POST",
-  })
-    .then((r) => r.json())
-    .then((data) => {
-      if (data.success) showInfoToast(`Test sent to ${label}`);
-      else showInfoToast(`${label}: ${data.error || "test failed"}`, true);
+  const config = NOTIFICATION_CHANNELS[channel];
+  if (!config) return;
+  const button = document.getElementById("btn-test-notification");
+  if (button) button.disabled = true;
+  // Test what is on screen: save first, then send through the stored settings.
+  saveNotificationSettings(null, { quiet: true })
+    .then((saved) => {
+      if (!saved) return;
+      showInfoToast(`Sending test to ${config.label}...`);
+      return fetch(`/api/notifications/test/${encodeURIComponent(channel)}`, {
+        method: "POST",
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.success) showInfoToast(`Test sent to ${config.label}`);
+          else showInfoToast(`${config.label}: ${data.error || "test failed"}`, true);
+        });
     })
-    .catch(() => showInfoToast(`${label}: test failed`, true));
+    .catch(() => showInfoToast(`${config.label}: test failed`, true))
+    .finally(() => {
+      if (button) button.disabled = false;
+    });
 }
 
 document.addEventListener("change", (event) => {
   if (event.target && event.target.closest && event.target.closest(".notif-switch")) {
-    updateNotificationCardStates();
+    updateNotificationChannelStates();
+  }
+});
+
+document.addEventListener("input", (event) => {
+  const id = event.target && event.target.id;
+  if (["notifTelegramTemplate", "notifSlackTemplate", "notifEmailTemplate", "notifEmailSubject"].includes(id)) {
+    updateNotificationPreview();
+  }
+});
+
+document.addEventListener("focusin", (event) => {
+  const id = event.target && event.target.id;
+  if (["notifTelegramTemplate", "notifSlackTemplate", "notifEmailTemplate", "notifEmailSubject"].includes(id)) {
+    lastFocusedNotificationField = event.target;
   }
 });
 
@@ -5301,52 +4896,8 @@ function applyRoleBasedVisibility() {
   });
 }
 
-// ============ Scheduler: sidebar page becomes a pure data view ============
-// - Configuring the global schedule and any device/group schedule now only
-//   happens via the popups triggered from the device (Nodes tab) or group
-//   (Groups tab) itself — never by navigating away to the Scheduler tab.
-// - The Scheduler sidebar tab only *displays* the current schedules.
-function setupSchedulerDataView() {
-  // The global-schedule popup lives inside the #scheduler tab-content in the
-  // markup; move it to <body> so it can still be opened (and is visible)
-  // while the Nodes tab is active, since a hidden tab-content (display:none)
-  // would otherwise hide the popup along with it.
-  const globalModal = document.getElementById("globalScheduleModal");
-  if (globalModal && globalModal.parentElement !== document.body) {
-    document.body.appendChild(globalModal);
-  }
-
-  // Remove the only "configure" control from the Scheduler sidebar page —
-  // it now only shows the current global schedule as read-only data.
-  const configureBtn = document.getElementById(
-    "scheduler-global-configure-btn",
-  );
-  if (configureBtn) configureBtn.style.display = "none";
-
-  // Hide the Action column in the device/group schedules table on the
-  // Scheduler page (also stripped from renderSchedulerOverrides()).
-  const actionHeader = document.getElementById("th-sched-action");
-  if (actionHeader) actionHeader.style.display = "none";
-
-  // The Nodes tab's "Auto Backup" widget button used to jump to the
-  // Scheduler tab; it now opens the Global Schedule popup right there
-  // instead, so configuring it never leaves the device view.
-  const openSchedulerBtn = document.querySelector(
-    'button[title="Open Scheduler"]',
-  );
-  if (openSchedulerBtn) {
-    openSchedulerBtn.removeAttribute("onclick");
-    openSchedulerBtn.title = "Configure Global Schedule";
-    openSchedulerBtn.onclick = function (e) {
-      if (e) e.preventDefault();
-      openGlobalSchedule();
-    };
-  }
-}
-
 // ============ Initialization ============
 let configLoaded = false;
-let schedulerLoaded = false;
 const _originalSwitchTab = switchTab;
 switchTab = function (tab, ev) {
   _originalSwitchTab(tab, ev);
@@ -5356,8 +4907,7 @@ switchTab = function (tab, ev) {
     configLoaded = true;
   }
   if (tab === "scheduler") {
-    loadSchedulerSettings();
-    schedulerLoaded = true;
+    loadBackupInterval();
   }
 };
 
@@ -5384,8 +4934,7 @@ initPasswordToggleIcons();
 markSidebarLeafItems();
 restoreActiveTab();
 loadModels();
-setupSchedulerDataView();
-loadSchedulerSettings();
+loadBackupInterval();
 loadGroups();
 refreshOxidizedStatus(true); // silent on load; only the Refresh button pops a toast
 initializeIdleSessionTimeout();

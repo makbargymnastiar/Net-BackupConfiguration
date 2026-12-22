@@ -775,8 +775,7 @@ body {
 .device-accordion-content[hidden] {
   display: none;
 }
-.right-panel-device-active #btn-cancel,
-.right-panel-device-active #sched-override-cancel {
+.right-panel-device-active #btn-cancel {
   display: none;
 }
 .device-accordion-footer {
@@ -807,8 +806,7 @@ body {
   height: 16px;
 }
 .right-panel-device-active .action-panel-slot,
-.right-panel-device-active .action-panel-slot > #editModalContent,
-.right-panel-device-active .action-panel-slot > #scheduleOverrideModalContent {
+.right-panel-device-active .action-panel-slot > #editModalContent {
   width: 100%;
   max-width: none;
   margin: 0;
@@ -827,10 +825,11 @@ body {
 .device-row-active td:first-child {
   box-shadow: inset 3px 0 0 var(--primary-light);
 }
+/* ---------- Notifications ---------- */
 .notif-form {
   display: grid;
   gap: 16px;
-  max-width: 880px;
+  max-width: 920px;
 }
 .notif-card {
   padding: 18px 20px;
@@ -844,25 +843,26 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 .notif-card-title {
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   color: var(--text-primary);
   font-size: 15px;
 }
 .notif-card-head .notif-card-title {
   margin: 0;
 }
-.notif-card.is-disabled .form-group,
-.notif-card.is-disabled .notif-card-actions {
-  opacity: 0.55;
+.notif-events {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 4px 18px;
 }
 .notif-check {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 8px 0;
+  padding: 6px 0;
   cursor: pointer;
 }
 .notif-check input {
@@ -875,6 +875,59 @@ body {
 .notif-check small {
   margin-top: 2px;
   color: var(--text-secondary);
+  line-height: 1.45;
+}
+.notif-channel-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.notif-channel-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.notif-channel-tile:hover {
+  border-color: var(--primary-light);
+}
+.notif-channel-tile.selected {
+  border-color: var(--primary-light);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.notif-brand-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+}
+.notif-channel-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.notif-channel-text small {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.notif-status-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+}
+.notif-status-pill.is-active {
+  background: var(--success-light);
+  color: var(--success-fg);
 }
 .notif-switch {
   display: inline-flex;
@@ -885,43 +938,198 @@ body {
   font-weight: 600;
   cursor: pointer;
 }
+.notif-channel-panel.is-disabled .form-group,
+.notif-channel-panel.is-disabled .notif-message {
+  opacity: 0.6;
+}
 .notif-span-2 {
   grid-column: 1 / -1;
 }
 .notif-card .form-group small {
   color: var(--text-secondary);
 }
-.notif-card-actions {
-  display: flex;
-  justify-content: flex-end;
+.notif-message {
+  display: grid;
+  gap: 8px;
   margin-top: 6px;
+}
+.notif-message label {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.notif-message textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.notif-template-tools {
+  display: grid;
+  gap: 10px;
+}
+.notif-placeholders {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.notif-placeholders > span:not(.notif-tools-label) {
+  display: contents;
+}
+.notif-tools-label {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.notif-chip {
+  padding: 2px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: #f8fafc;
+  color: var(--primary);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  cursor: pointer;
+}
+.notif-chip:hover {
+  background: var(--primary-soft);
+}
+.notif-link {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.notif-preview {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+  border: 1px dashed var(--border-color);
+}
+.notif-preview-subject {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+.notif-preview-body {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.5;
 }
 .notif-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 10px;
+}
+
+/* ---------- Backup Schedule ---------- */
+.schedule-layout {
+  display: grid;
+  gap: 16px;
+  max-width: 920px;
+}
+.schedule-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
 }
-.notification-channel {
-  padding: 6px 12px;
+.schedule-stat {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+.schedule-stat-label {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.schedule-stat-value {
+  color: var(--text-primary);
+  font-size: 18px;
+}
+.schedule-card {
+  padding: 18px 20px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+.schedule-card-title {
+  margin: 0 0 12px;
+  color: var(--text-primary);
+  font-size: 15px;
+}
+.schedule-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.schedule-chip {
+  padding: 7px 14px;
   border: 1px solid var(--border-color);
   border-radius: 999px;
-  background: #f8fafc;
-  color: #334155;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.schedule-chip:hover {
+  border-color: var(--primary-light);
+}
+.schedule-chip.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.schedule-custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.schedule-custom label {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.schedule-custom input {
+  width: 110px;
+}
+.schedule-custom input,
+.schedule-custom select {
+  padding: 7px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+.schedule-note {
+  margin: 12px 0 0;
+  color: var(--text-secondary);
   font-size: 12px;
-  font-weight: 650;
+  line-height: 1.5;
 }
-.notification-channel-slack {
-  color: #1264a3;
-  background: #eff6ff;
-}
-.notification-channel-telegram {
-  color: #087eaf;
-  background: #ecfeff;
-}
-.notification-channel-email {
-  color: #475569;
-  background: #f1f5f9;
+.schedule-actions {
+  margin-top: 14px;
 }
 .right-panel-action-hidden {
   display: none;
@@ -1779,46 +1987,6 @@ button.diff-stat:hover {
   text-align: center;
 }
 
-/* Scheduler tab */
-.scheduler-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
-  margin-bottom: var(--space-5);
-  box-shadow: var(--shadow-sm);
-}
-.scheduler-backend-warning {
-  background: #fff9e6;
-  border: 1px solid #f0c93a;
-  color: #7a5b00;
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-4);
-  font-size: 13px;
-  line-height: 1.6;
-}
-.scheduler-backend-warning code {
-  background: rgba(0, 0, 0, 0.06);
-  padding: 1px 5px;
-  border-radius: 4px;
-  font-size: 12px;
-}
-.scheduler-card h3 {
-  font-size: 15px;
-  color: var(--text-primary);
-  margin-bottom: var(--space-4);
-}
-.scheduler-form-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-.scheduler-form-row .form-group {
-  flex: 1;
-  min-width: 180px;
-}
-
 table {
   width: 100%;
   border-collapse: collapse;
@@ -2081,68 +2249,8 @@ textarea#cfg-yaml-editor {
   margin-right: 2px;
 }
 /* Schedule popup inheritance hint: explains "follows Global" vs "has own
-   schedule" so a global save never looks like it rewrote group rows. */
-.sched-inherit-note {
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--text-secondary);
-  background: var(--bg-card-hover);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: var(--space-3) var(--space-4);
-  margin: 0 0 var(--space-4);
-}
-.sched-inherit-note.follows {
-  border-left: 3px solid var(--accent);
-}
-.sched-inherit-note.has-own {
-  border-left: 3px solid var(--success);
-}
-.sched-inherit-note strong {
-  color: var(--text-primary);
-}
 /* Global Schedule card: the groups & devices currently covered by the one
-   global schedule (everything without an individual override). */
-.global-members-block {
-  margin-top: 12px;
-}
-.global-members-block > span {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-}
-.global-members-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.global-member-chip {
-  display: inline-block;
-  padding: 2px 10px;
-  border-radius: 12px;
-  font-size: 12px;
-  color: var(--text-secondary);
-  background: #eef2f7;
-  border: 1px solid var(--border-color);
-}
-.global-member-chip.group {
-  color: var(--accent);
-  background: rgba(37, 99, 235, 0.1);
-  border-color: transparent;
-  font-weight: 600;
-}
 /* Single tidy summary shown when no group/device has an individual schedule. */
-.global-member-chip.all {
-  color: var(--success-fg);
-  background: var(--success-light);
-  border-color: transparent;
-  font-weight: 600;
-  padding: 4px 12px;
-}
 .modal-header h2 {
   color: var(--text-primary);
   font-size: 20px;

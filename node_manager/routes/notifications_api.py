@@ -14,7 +14,19 @@ notifications_bp = Blueprint("notifications", __name__)
 @notifications_bp.route("/api/notifications/settings", methods=["GET"])
 @admin_required
 def get_notification_settings():
-    return jsonify({"success": True, "settings": notification_service.get_public_settings()})
+    return jsonify(
+        {
+            "success": True,
+            "settings": notification_service.get_public_settings(),
+            # Lets the UI list placeholders and render a live preview.
+            "template_help": {
+                "fields": list(notification_service.TEMPLATE_FIELDS),
+                "default_template": notification_service.DEFAULT_TEMPLATE,
+                "default_subject": notification_service.DEFAULT_EMAIL_SUBJECT,
+                "sample": notification_service.sample_values(),
+            },
+        }
+    )
 
 
 @notifications_bp.route("/api/notifications/settings", methods=["PUT", "POST"])

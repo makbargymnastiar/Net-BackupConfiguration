@@ -973,7 +973,7 @@
               </div>
             </div>
 
-            <!-- Scheduler: automatic backup scheduling (global + per device/group overrides) -->
+            <!-- Scheduler: the Oxidized backup interval (one schedule for every device) -->
             <div id="scheduler" class="tab-content">
               <div class="mb-15 tab-header">
                 <svg class="icon tab-header-icon" viewBox="0 0 24 24">
@@ -982,205 +982,60 @@
                   <path d="M9 1h6" />
                 </svg>
                 <div class="tab-header-text">
-                  <h2 class="tab-header-title">
-                    <span id="scheduler-title">Data Backup Management</span>
-                  </h2>
-                  <p id="scheduler-subtitle" class="sublabel">
-                    Overview of data backup schedules. The global schedule
-                    applies to all devices by default; custom device-level
-                    schedules are managed on the individual device and
-                    reflected here.
+                  <h2 class="tab-header-title">Backup Schedule</h2>
+                  <p class="sublabel">
+                    Oxidized backs up every device automatically at this
+                    interval. A new version is stored only when a device's
+                    configuration actually changes.
                   </p>
                 </div>
               </div>
 
-              <div
-                id="scheduler-backend-warning"
-                class="scheduler-backend-warning"
-                style="display: none"
-              >
-                <strong>Heads up:</strong> the
-                <code>/api/scheduler/*</code> backend endpoints aren't
-                reachable yet, so schedule settings shown here are only
-                stored locally in this browser (not on the server) and
-                <strong>automatic backups will not actually run</strong>
-                until those endpoints are implemented. Manual Backup is
-                unaffected.
-              </div>
-
-              <!-- Global schedule: summary only, editing happens in a popup (like Add Group) -->
-              <div class="scheduler-card">
-                <div class="form-toolbar">
-                  <h3 id="scheduler-global-title" class="m-0">
-                    Global Schedule
-                  </h3>
-                  <button
-                    type="button"
-                    class="btn"
-                    onclick="
-                      document
-                        .getElementById('globalScheduleModal')
-                        .classList.add('show')
-                    "
-                    id="scheduler-global-configure-btn"
-                  >
-                    <svg class="icon" viewBox="0 0 24 24">
-                      <path
-                        d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96a7.09 7.09 0 00-1.62-.94l-.36-2.54a.48.48 0 00-.48-.41h-3.84a.48.48 0 00-.48.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 00-.59.22L2.74 8.87a.49.49 0 00.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.37 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.57 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 00-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"
-                      />
-                    </svg>
-                    <span id="scheduler-global-configure-label">Configure</span>
-                  </button>
-                </div>
-                <div id="scheduler-global-next" class="caption"></div>
-                <p class="sched-inherit-note follows" style="margin-top:12px">
-                  This schedule applies to <strong>all groups and devices</strong>
-                  listed below. Saving a Global Schedule replaces every individual
-                  device or group schedule, so they all revert to following this
-                  global one.
-                </p>
-                <div class="global-members-block">
-                  <span id="global-members-groups-label">Groups &amp; devices in the global schedule</span>
-                  <div id="schedulerGlobalMembers" class="global-members-list"></div>
-                </div>
-              </div>
-
-              <!-- Global Schedule popup (same pattern as the Add Group popup) -->
-              <div id="globalScheduleModal" class="modal">
-                <div id="globalScheduleModalContent" class="modal-content max-w-500">
-                  <div class="modal-header">
-                    <h2 id="global-schedule-modal-title">Global Schedule</h2>
+              <div class="schedule-layout">
+                <section class="schedule-stats" aria-label="Current schedule">
+                  <div class="schedule-stat">
+                    <span class="schedule-stat-label">Current interval</span>
+                    <strong id="schedule-current-interval" class="schedule-stat-value">
+                      <span class="skeleton skeleton-inline w-100"></span>
+                    </strong>
                   </div>
-                  <form onsubmit="saveGlobalSchedule(event)">
-                    <div class="scheduler-form-row">
-                      <div class="form-group">
-                        <label id="scheduler-global-freq-label"
-                          >Repeat Every</label
-                        >
-                        <select
-                          id="schedulerGlobalFrequency"
-                          onchange="
-                            toggleCustomFrequencyInput('schedulerGlobal')
-                          "
-                        >
-                          <option value="1">Every day</option>
-                          <option value="3">Every 3 days</option>
-                          <option value="7" selected>Every 1 week</option>
-                          <option value="30">Every 1 month</option>
-                          <option value="custom">Custom...</option>
-                        </select>
-                      </div>
-                      <div
-                        class="form-group util-hidden"
-                        id="schedulerGlobalCustomWrap"
-                      >
-                        <label id="scheduler-global-custom-label"
-                          >Custom Interval (days)</label
-                        >
-                        <input
-                          type="number"
-                          id="schedulerGlobalCustomDays"
-                          min="1"
-                          max="365"
-                        />
-                      </div>
-                      <div class="form-group">
-                        <label id="scheduler-global-time-label"
-                          >Time of Day</label
-                        >
-                        <input
-                          type="time"
-                          id="schedulerGlobalTime"
-                          value="02:00"
-                        />
-                      </div>
-                    </div>
-                    <div class="legend-row">
-                      <input
-                        type="checkbox"
-                        id="schedulerGlobalEnabled"
-                        checked
-                      />
-                      <label
-                        for="schedulerGlobalEnabled"
-                        id="scheduler-global-enabled-label"
-                        class="m-0"
-                        >Enable automatic backup</label
-                      >
-                    </div>
-                    <div class="form-toolbar">
-                      <button
-                        class="btn btn-success"
-                        type="submit"
-                        id="scheduler-global-save"
-                      >
-                        Save Global Schedule
-                      </button>
-                      <button
-                        type="button"
-                        class="btn"
-                        onclick="closeGlobalScheduleModal()"
-                        id="scheduler-global-cancel"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
+                  <div class="schedule-stat">
+                    <span class="schedule-stat-label">Last automatic run</span>
+                    <strong id="schedule-last-run" class="schedule-stat-value">-</strong>
+                  </div>
+                  <div class="schedule-stat">
+                    <span class="schedule-stat-label">Next run (earliest device)</span>
+                    <strong id="schedule-next-run" class="schedule-stat-value">-</strong>
+                  </div>
+                </section>
 
-              <!-- Per device / group overrides: data view only. New schedules are set from the
-                   device (or group) itself; this table just lists what's already configured. -->
-              <div class="scheduler-card">
-                <div class="form-toolbar">
-                  <h3 id="scheduler-overrides-title" class="m-0">
-                    Device &amp; Group Schedules
-                  </h3>
-                </div>
-                <table>
-                  <thead>
-                    <tr>
-                      <th id="th-sched-target">HOSTNAME</th>
-                      <th id="th-sched-freq">Schedule</th>
-                      <th id="th-sched-time">Time</th>
-                      <th id="th-sched-status">Status</th>
-                      <th id="th-sched-next">Next Run</th>
-                      <th id="th-sched-action">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody id="schedulerOverridesList">
-                    <tr class="skeleton-row">
-                      <td>
-                        <span
-                          class="skeleton skeleton-inline w-120"
-                        ></span>
-                      </td>
-                      <td>
-                        <span
-                          class="skeleton skeleton-inline w-100"
-                        ></span>
-                      </td>
-                      <td>
-                        <span
-                          class="skeleton skeleton-inline w-60"
-                        ></span>
-                      </td>
-                      <td>
-                        <span
-                          class="skeleton skeleton-inline w-60"
-                        ></span>
-                      </td>
-                      <td>
-                        <span
-                          class="skeleton skeleton-inline w-120"
-                        ></span>
-                      </td>
-                      <td>
-                        <span class="skeleton skeleton-btn w-80"></span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
+                <form class="schedule-card" onsubmit="saveBackupInterval(event)">
+                  <h3 class="schedule-card-title">Back up all devices every</h3>
+                  <div class="schedule-presets" role="group" aria-label="Interval presets">
+                    <button type="button" class="schedule-chip" data-interval-preset="30" onclick="selectBackupIntervalPreset(30)">30 min</button>
+                    <button type="button" class="schedule-chip" data-interval-preset="60" onclick="selectBackupIntervalPreset(60)">1 hour</button>
+                    <button type="button" class="schedule-chip" data-interval-preset="120" onclick="selectBackupIntervalPreset(120)">2 hours</button>
+                    <button type="button" class="schedule-chip" data-interval-preset="360" onclick="selectBackupIntervalPreset(360)">6 hours</button>
+                    <button type="button" class="schedule-chip" data-interval-preset="720" onclick="selectBackupIntervalPreset(720)">12 hours</button>
+                    <button type="button" class="schedule-chip" data-interval-preset="1440" onclick="selectBackupIntervalPreset(1440)">1 day</button>
+                  </div>
+                  <div class="schedule-custom">
+                    <label for="scheduleIntervalValue">Custom</label>
+                    <input type="number" id="scheduleIntervalValue" min="1" max="10080" required />
+                    <select id="scheduleIntervalUnit" aria-label="Unit">
+                      <option value="1">minutes</option>
+                      <option value="60">hours</option>
+                      <option value="1440">days</option>
+                    </select>
+                  </div>
+                  <p class="schedule-note">
+                    Saving restarts Oxidized, which then backs up every device
+                    once right away. Allowed range: 5 minutes to 7 days.
+                  </p>
+                  <div class="schedule-actions">
+                    <button type="submit" class="btn btn-success" id="btn-save-interval">Save schedule</button>
+                  </div>
+                </form>
               </div>
             </div>
 
@@ -1319,9 +1174,9 @@
                 <div class="tab-header-text">
                   <h2 class="tab-header-title">Notifications</h2>
                   <p class="sublabel">
-                    Send backup results to Slack, Telegram or Email when a
+                    Send backup results to Telegram, Slack or Email when a
                     manual or scheduled backup finishes &mdash; even when
-                    nobody is logged in.
+                    nobody is logged in. Each channel has its own message.
                   </p>
                 </div>
               </div>
@@ -1329,86 +1184,94 @@
               <form id="notificationForm" class="notif-form" onsubmit="saveNotificationSettings(event)">
                 <section class="notif-card">
                   <h3 class="notif-card-title">When to notify</h3>
-                  <label class="notif-check">
-                    <input type="checkbox" id="notifOnFailure" />
-                    <span><strong>Backup failed / not connected</strong>
-                      <small>A device could not be reached or its backup failed.</small></span>
-                  </label>
-                  <label class="notif-check">
-                    <input type="checkbox" id="notifOnChange" />
-                    <span><strong>Configuration changed</strong>
-                      <small>Backup succeeded and lines were added (+), removed (-) or modified (~).</small></span>
-                  </label>
-                  <label class="notif-check">
-                    <input type="checkbox" id="notifOnNoChange" />
-                    <span><strong>Backup succeeded with no change</strong>
-                      <small>Can be noisy: one message per device per backup run.</small></span>
-                  </label>
-                </section>
-
-                <section class="notif-card" data-channel="slack">
-                  <div class="notif-card-head">
-                    <h3 class="notif-card-title">
-                      <span class="notification-channel notification-channel-slack">Slack</span>
-                    </h3>
-                    <label class="notif-switch">
-                      <input type="checkbox" id="notifSlackEnabled" />
-                      <span>Enabled</span>
+                  <div class="notif-events">
+                    <label class="notif-check">
+                      <input type="checkbox" id="notifOnFailure" />
+                      <span><strong>Backup failed / not connected</strong>
+                        <small>A device could not be reached or its backup failed.</small></span>
                     </label>
-                  </div>
-                  <div class="form-group">
-                    <label for="notifSlackWebhook">Incoming Webhook URL</label>
-                    <input type="password" id="notifSlackWebhook" autocomplete="off"
-                      placeholder="https://hooks.slack.com/services/..." />
-                    <small id="notifSlackWebhookHint"></small>
-                  </div>
-                  <div class="notif-card-actions">
-                    <button type="button" class="btn btn-sm" onclick="testNotification('slack')">Send test</button>
+                    <label class="notif-check">
+                      <input type="checkbox" id="notifOnChange" />
+                      <span><strong>Configuration changed</strong>
+                        <small>Lines were added (+), removed (-) or modified (~).</small></span>
+                    </label>
+                    <label class="notif-check">
+                      <input type="checkbox" id="notifOnNoChange" />
+                      <span><strong>Backup OK, no change</strong>
+                        <small>Can be noisy: one message per device per run.</small></span>
+                    </label>
                   </div>
                 </section>
 
-                <section class="notif-card" data-channel="telegram">
+                <div class="notif-channel-picker" role="tablist" aria-label="Notification channel">
+                  <button type="button" class="notif-channel-tile" role="tab" data-channel-tile="telegram" onclick="selectNotificationChannel('telegram')">
+                    <svg class="notif-brand-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><path fill="#fff" d="M5.4 11.8l11.1-4.3c.5-.2 1 .1.8.9l-1.9 8.9c-.1.6-.5.8-1 .5l-2.9-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-3 5.4-4.9c.2-.2 0-.3-.3-.1l-6.7 4.2-2.9-.9c-.6-.2-.6-.6.2-.8z"/></svg>
+                    <span class="notif-channel-text"><strong>Telegram</strong><small>Bot message to a chat or group</small></span>
+                    <span class="notif-status-pill" data-channel-status="telegram">Off</span>
+                  </button>
+                  <button type="button" class="notif-channel-tile" role="tab" data-channel-tile="slack" onclick="selectNotificationChannel('slack')">
+                    <svg class="notif-brand-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="3" height="10" rx="1.5" fill="#36C5F0"/><rect x="12" y="9" width="10" height="3" rx="1.5" fill="#2EB67D"/><rect x="12" y="12" width="3" height="10" rx="1.5" fill="#ECB22E"/><rect x="2" y="12" width="10" height="3" rx="1.5" fill="#E01E5A"/></svg>
+                    <span class="notif-channel-text"><strong>Slack</strong><small>Post to a channel via webhook</small></span>
+                    <span class="notif-status-pill" data-channel-status="slack">Off</span>
+                  </button>
+                  <button type="button" class="notif-channel-tile" role="tab" data-channel-tile="email" onclick="selectNotificationChannel('email')">
+                    <svg class="notif-brand-icon" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#64748B"/><rect x="5.5" y="7.5" width="13" height="9" rx="1.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M6 8.5l6 4.5 6-4.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                    <span class="notif-channel-text"><strong>Email</strong><small>Send through your SMTP server</small></span>
+                    <span class="notif-status-pill" data-channel-status="email">Off</span>
+                  </button>
+                </div>
+
+                <!-- Telegram -->
+                <section class="notif-card notif-channel-panel" data-channel="telegram" hidden>
                   <div class="notif-card-head">
-                    <h3 class="notif-card-title">
-                      <span class="notification-channel notification-channel-telegram">Telegram</span>
-                    </h3>
-                    <label class="notif-switch">
-                      <input type="checkbox" id="notifTelegramEnabled" />
-                      <span>Enabled</span>
-                    </label>
+                    <h3 class="notif-card-title">Telegram settings</h3>
+                    <label class="notif-switch"><input type="checkbox" id="notifTelegramEnabled" /><span>Enabled</span></label>
                   </div>
                   <div class="form-grid">
                     <div class="form-group">
                       <label for="notifTelegramToken">Bot Token</label>
-                      <input type="password" id="notifTelegramToken" autocomplete="off"
-                        placeholder="123456:ABC-DEF..." />
-                      <small id="notifTelegramTokenHint"></small>
+                      <input type="password" id="notifTelegramToken" autocomplete="off" placeholder="123456789:AAH..." />
+                      <small id="notifTelegramTokenHint">Create a bot with @BotFather and paste the token it gives you.</small>
                     </div>
                     <div class="form-group">
                       <label for="notifTelegramChat">Chat ID</label>
-                      <input type="text" id="notifTelegramChat" placeholder="-1001234567890" />
-                      <small>User, group or channel ID the bot can post to.</small>
+                      <input type="text" id="notifTelegramChat" placeholder="-1001234567890, 987654321" />
+                      <small>Add the bot to the group (or message it), then use the chat ID. Separate several with commas.</small>
                     </div>
                   </div>
-                  <div class="notif-card-actions">
-                    <button type="button" class="btn btn-sm" onclick="testNotification('telegram')">Send test</button>
+                  <div class="notif-message" data-template-for="telegram">
+                    <label for="notifTelegramTemplate">Message</label>
+                    <textarea id="notifTelegramTemplate" rows="7" maxlength="2000"></textarea>
                   </div>
                 </section>
 
-                <section class="notif-card" data-channel="email">
+                <!-- Slack -->
+                <section class="notif-card notif-channel-panel" data-channel="slack" hidden>
                   <div class="notif-card-head">
-                    <h3 class="notif-card-title">
-                      <span class="notification-channel notification-channel-email">Email (SMTP)</span>
-                    </h3>
-                    <label class="notif-switch">
-                      <input type="checkbox" id="notifEmailEnabled" />
-                      <span>Enabled</span>
-                    </label>
+                    <h3 class="notif-card-title">Slack settings</h3>
+                    <label class="notif-switch"><input type="checkbox" id="notifSlackEnabled" /><span>Enabled</span></label>
+                  </div>
+                  <div class="form-group">
+                    <label for="notifSlackWebhook">Incoming Webhook URL</label>
+                    <input type="password" id="notifSlackWebhook" autocomplete="off" placeholder="https://hooks.slack.com/services/..." />
+                    <small id="notifSlackWebhookHint">In Slack: Apps &rsaquo; Incoming Webhooks &rsaquo; Add to a channel, then copy the URL.</small>
+                  </div>
+                  <div class="notif-message" data-template-for="slack">
+                    <label for="notifSlackTemplate">Message</label>
+                    <textarea id="notifSlackTemplate" rows="7" maxlength="2000"></textarea>
+                  </div>
+                </section>
+
+                <!-- Email -->
+                <section class="notif-card notif-channel-panel" data-channel="email" hidden>
+                  <div class="notif-card-head">
+                    <h3 class="notif-card-title">Email settings</h3>
+                    <label class="notif-switch"><input type="checkbox" id="notifEmailEnabled" /><span>Enabled</span></label>
                   </div>
                   <div class="form-grid">
                     <div class="form-group">
                       <label for="notifEmailHost">SMTP Host</label>
-                      <input type="text" id="notifEmailHost" placeholder="smtp.example.com" />
+                      <input type="text" id="notifEmailHost" placeholder="smtp.gmail.com" />
                     </div>
                     <div class="form-group">
                       <label for="notifEmailPort">Port</label>
@@ -1427,7 +1290,7 @@
                       <input type="text" id="notifEmailUser" autocomplete="off" />
                     </div>
                     <div class="form-group">
-                      <label for="notifEmailPassword">Password</label>
+                      <label for="notifEmailPassword">Password / App password</label>
                       <input type="password" id="notifEmailPassword" autocomplete="new-password" />
                       <small id="notifEmailPasswordHint"></small>
                     </div>
@@ -1441,14 +1304,34 @@
                       <small>Separate several addresses with commas.</small>
                     </div>
                   </div>
-                  <div class="notif-card-actions">
-                    <button type="button" class="btn btn-sm" onclick="testNotification('email')">Send test</button>
+                  <div class="form-group">
+                    <label for="notifEmailSubject">Subject</label>
+                    <input type="text" id="notifEmailSubject" maxlength="200" />
+                  </div>
+                  <div class="notif-message" data-template-for="email">
+                    <label for="notifEmailTemplate">Message</label>
+                    <textarea id="notifEmailTemplate" rows="7" maxlength="2000"></textarea>
                   </div>
                 </section>
 
+                <!-- Shared message tools (moved under the selected channel's message box) -->
+                <div id="notifTemplateTools" class="notif-template-tools">
+                  <div class="notif-placeholders">
+                    <span class="notif-tools-label">Insert:</span>
+                    <span id="notifPlaceholderList"></span>
+                    <button type="button" class="notif-link" onclick="resetNotificationTemplate()">Reset to default</button>
+                  </div>
+                  <div class="notif-preview">
+                    <span class="notif-tools-label">Preview (example data)</span>
+                    <div id="notifPreviewSubject" class="notif-preview-subject" hidden></div>
+                    <pre id="notifPreviewBody" class="notif-preview-body"></pre>
+                  </div>
+                </div>
+
                 <div class="notif-footer">
                   <button type="submit" class="btn btn-success" id="btn-save-notifications">Save settings</button>
-                  <span class="sublabel">Save first, then use &ldquo;Send test&rdquo; on each channel.</span>
+                  <button type="button" class="btn" id="btn-test-notification" onclick="testNotification(activeNotificationChannel)">Save &amp; send test</button>
+                  <span class="sublabel" id="notifFooterNote"></span>
                 </div>
               </form>
             </div>
@@ -1528,9 +1411,7 @@
                       disabled
                     />
                     <small id="cfg-interval-help"
-                      >No longer used for automatic backups — configure
-                      schedules in Settings &rsaquo; Scheduler
-                      instead.</small
+                      >Change it in Settings &rsaquo; Scheduler.</small
                     >
                   </div>
                   <div class="form-group">
@@ -2333,8 +2214,8 @@
               </svg>
               <p>No action selected</p>
               <p class="right-panel-placeholder-sub">
-                Details for Edit, History, Backup Trigger,
-                Schedule Backup, or Delete will appear here.
+                Details for Edit, History, Backup Trigger, or Delete
+                will appear here.
               </p>
             </div>
           </div>
@@ -2798,84 +2679,6 @@
             <span>Unchanged</span>
           </div>
         </div>
-      </div>
-    </div>
-
-    <!-- Schedule Override Modal (per device / per group backup schedule) -->
-    <div id="scheduleOverrideModal" class="modal">
-      <div id="scheduleOverrideModalContent" class="modal-content max-w-500">
-        <div class="modal-header">
-          <h2 id="schedule-override-title">Add Schedule Override</h2>
-        </div>
-        <form onsubmit="saveScheduleOverride(event)">
-          <input type="hidden" id="editScheduleOverrideId" />
-          <div class="form-group">
-            <label id="sched-override-type-label">Applies To</label>
-            <select
-              id="scheduleOverrideType"
-              onchange="onScheduleOverrideTypeChange()"
-            >
-              <option value="node" id="sched-opt-node">Specific Device</option>
-              <option value="group" id="sched-opt-group">Device Group</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label id="scheduleOverrideTargetLabel">Device</label>
-            <select
-              id="scheduleOverrideTarget"
-              onchange="updateSchedInheritNote()"
-            ></select>
-          </div>
-          <!-- Explains whether this target already has its own schedule or is
-               simply inheriting the Global Schedule, so saving the global never
-               looks like it silently rewrote the per-group/device rows. -->
-          <div id="schedInheritNote" class="sched-inherit-note"></div>
-          <div class="form-group">
-            <label id="sched-override-freq-label">Repeat Every</label>
-            <select
-              id="scheduleOverrideFrequency"
-              onchange="toggleCustomFrequencyInput('override')"
-            >
-              <option value="1" id="sched-freq-1">Every day</option>
-              <option value="3" id="sched-freq-3">Every 3 days</option>
-              <option value="7" id="sched-freq-7" selected>Every 1 week</option>
-              <option value="30" id="sched-freq-30">Every 1 month</option>
-              <option value="custom" id="sched-freq-custom">Custom...</option>
-            </select>
-          </div>
-          <div class="form-group util-hidden" id="scheduleOverrideCustomWrap">
-            <label id="sched-override-custom-label"
-              >Custom Interval (days)</label
-            >
-            <input
-              type="number"
-              id="scheduleOverrideCustomDays"
-              min="1"
-              max="365"
-            />
-          </div>
-          <div class="form-group">
-            <label id="sched-override-time-label">Time of Day</label>
-            <input type="time" id="scheduleOverrideTime" value="02:00" />
-          </div>
-          <div class="actions-row-mt">
-            <button
-              type="submit"
-              class="btn btn-success flex-1"
-              id="sched-override-save"
-            >
-              Save
-            </button>
-            <button
-              type="button"
-              class="btn flex-1"
-              onclick="closeScheduleOverrideModal()"
-              id="sched-override-cancel"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
       </div>
     </div>
 

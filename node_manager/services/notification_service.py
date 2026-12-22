@@ -12,6 +12,7 @@ never delays the backup request or status polling.
 
 import copy
 import json
+import re
 import smtplib
 import ssl
 import threading
@@ -29,14 +30,35 @@ SECRET_FIELDS = {
 }
 REQUEST_TIMEOUT = 10
 
+# Placeholders usable in every message template, e.g. "{device} {result}".
+TEMPLATE_FIELDS = (
+    "title", "device", "ip", "result", "changes", "added", "removed",
+    "modified", "type", "time",
+)
+DEFAULT_TEMPLATE = (
+    "{title}\n"
+    "Device: {device} ({ip})\n"
+    "Result: {result}\n"
+    "Changes: {changes}\n"
+    "Type: {type} backup\n"
+    "Time: {time}"
+)
+DEFAULT_EMAIL_SUBJECT = "{title}"
+MAX_TEMPLATE_LENGTH = 2000
+
 DEFAULT_SETTINGS = {
     "events": {
         "on_failure": True,
         "on_change": True,
         "on_success_no_change": False,
     },
-    "slack": {"enabled": False, "webhook_url": ""},
-    "telegram": {"enabled": False, "bot_token": "", "chat_id": ""},
+    "slack": {"enabled": False, "webhook_url": "", "template": DEFAULT_TEMPLATE},
+    "telegram": {
+        "enabled": False,
+        "bot_token": "",
+        "chat_id": "",
+        "template": DEFAULT_TEMPLATE,
+    },
     "email": {
         "enabled": False,
         "host": "",
@@ -46,6 +68,8 @@ DEFAULT_SETTINGS = {
         "password": "",
         "from_addr": "",
         "to_addrs": "",
+        "subject_template": DEFAULT_EMAIL_SUBJECT,
+        "template": DEFAULT_TEMPLATE,
     },
 }
 
@@ -111,6 +135,17 @@ def save_settings(data):
             if not updated[channel].get(field):
                 updated[channel][field] = current[channel].get(field, "")
 
+    for channel in ("slack", "telegram", "email"):
+        for field in ("template", "subject_template"):
+            if field not in updated[channel]:
+                continue
+            value = str(updated[channel].get(field) or "")
+            if not value.strip():
+                value = DEFAULT_EMAIL_SUBJECT if field == "subject_template" else DEFAULT_TEMPLATE
+            if len(value) > MAX_TEMPLATE_LENGTH:
+                raise ValueError(f"Message template is longer than {MAX_TEMPLATE_LENGTH} characters")
+            updated[channel][field] = value.replace("\r\n", "\n")
+
     email = updated["email"]
     try:
         email["port"] = int(email.get("port") or 0)
@@ -152,42 +187,63 @@ def _recipients(email_settings):
     return [addr.strip() for addr in raw.replace(";", ",").split(",") if addr.strip()]
 
 
-def _send_slack(settings, subject, body):
+def render_template(template, values):
+    """Fill {placeholders}; unknown ones are left as typed."""
+    return re.sub(
+        r"\{(\w+)\}",
+        lambda m: str(values.get(m.group(1), m.group(0))),
+        template or "",
+    )
+
+
+def _chat_ids(raw):
+    return [c.strip() for c in str(raw or "").replace(";", ",").split(",") if c.strip()]
+
+
+def _send_slack(settings, values):
     url = settings["slack"].get("webhook_url")
     if not url:
         raise NotificationError("Slack webhook URL is not set")
-    response = requests.post(
-        url, json={"text": f"*{subject}*\n{body}"}, timeout=REQUEST_TIMEOUT
-    )
+    text = render_template(settings["slack"].get("template") or DEFAULT_TEMPLATE, values)
+    response = requests.post(url, json={"text": text}, timeout=REQUEST_TIMEOUT)
     if response.status_code >= 300:
         raise NotificationError(f"Slack returned HTTP {response.status_code}")
 
 
-def _send_telegram(settings, subject, body):
+def _send_telegram(settings, values):
     token = settings["telegram"].get("bot_token")
-    chat_id = settings["telegram"].get("chat_id")
-    if not token or not chat_id:
+    chat_ids = _chat_ids(settings["telegram"].get("chat_id"))
+    if not token or not chat_ids:
         raise NotificationError("Telegram bot token or chat ID is not set")
-    response = requests.post(
-        f"https://api.telegram.org/bot{token}/sendMessage",
-        json={"chat_id": chat_id, "text": f"{subject}\n\n{body}"},
-        timeout=REQUEST_TIMEOUT,
-    )
-    try:
-        ok = response.json().get("ok", False)
-        description = response.json().get("description", "")
-    except ValueError:
-        ok, description = False, ""
-    if response.status_code >= 300 or not ok:
-        # Never echo the URL: it contains the bot token.
-        raise NotificationError(
-            f"Telegram returned HTTP {response.status_code}"
-            + (f": {description}" if description else "")
+    text = render_template(settings["telegram"].get("template") or DEFAULT_TEMPLATE, values)
+    errors = []
+    for chat_id in chat_ids:
+        response = requests.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json={"chat_id": chat_id, "text": text},
+            timeout=REQUEST_TIMEOUT,
         )
+        try:
+            ok = response.json().get("ok", False)
+            description = response.json().get("description", "")
+        except ValueError:
+            ok, description = False, ""
+        if response.status_code >= 300 or not ok:
+            # Never echo the URL: it contains the bot token.
+            errors.append(
+                f"chat {chat_id}: HTTP {response.status_code}"
+                + (f" {description}" if description else "")
+            )
+    if errors:
+        raise NotificationError("Telegram rejected the message (" + "; ".join(errors) + ")")
 
 
-def _send_email(settings, subject, body):
+def _send_email(settings, values):
     cfg = settings["email"]
+    subject = render_template(
+        cfg.get("subject_template") or DEFAULT_EMAIL_SUBJECT, values
+    ).replace("\n", " ").strip()
+    body = render_template(cfg.get("template") or DEFAULT_TEMPLATE, values)
     recipients = _recipients(cfg)
     if not cfg.get("host") or not cfg.get("from_addr") or not recipients:
         raise NotificationError("SMTP host, sender or recipients are not set")
@@ -227,36 +283,49 @@ def send_test(channel):
     """Send a test message through one channel; raises NotificationError."""
     if channel not in SENDERS:
         raise NotificationError("Unknown channel")
-    SENDERS[channel](
-        get_settings(),
-        "Oxidized Node Manager - test notification",
-        "This channel is connected. Backup alerts will arrive here.",
-    )
+    SENDERS[channel](get_settings(), sample_values())
 
 
 # ---------------------------------------------------------------- backups
 
 
-def _format_backup_message(name, ip, status, added, removed, changed, timestamp, source):
-    device = f"{name} ({ip})" if ip else name
+def build_values(name, ip, status, added, removed, changed, timestamp, source):
+    """Placeholder values for one backup outcome."""
+    has_change = any((added or 0, removed or 0, changed or 0))
     if status == "SUCCESS":
-        has_change = any((added or 0, removed or 0, changed or 0))
-        subject = (
-            f"[Config changed] {name}" if has_change else f"[Backup OK] {name}"
-        )
-        diff = (
+        title = f"[Config changed] {name}" if has_change else f"[Backup OK] {name}"
+        result = "Backup completed"
+        changes = (
             f"+{added or 0} added, -{removed or 0} removed, ~{changed or 0} modified"
             if has_change
             else "No configuration change"
         )
-        lines = [f"Device: {device}", "Result: Backup completed", f"Changes: {diff}"]
     else:
-        subject = f"[Backup FAILED] {name}"
-        lines = [f"Device: {device}", "Result: Backup failed / not connected"]
-    lines.append(f"Type: {'Manual' if source == 'manual' else 'Scheduled'} backup")
-    if timestamp:
-        lines.append(f"Time: {timestamp}")
-    return subject, "\n".join(lines)
+        title = f"[Backup FAILED] {name}"
+        result = "Backup failed / not connected"
+        changes = "-"
+    return {
+        "title": title,
+        "device": name,
+        "ip": ip or "-",
+        "result": result,
+        "changes": changes,
+        "added": added or 0,
+        "removed": removed or 0,
+        "modified": changed or 0,
+        "type": "Manual" if source == "manual" else "Scheduled",
+        "time": timestamp or "-",
+    }
+
+
+def sample_values():
+    """Example values used by test messages and the UI preview."""
+    values = build_values(
+        "SW-CORE-01", "10.0.0.1", "SUCCESS", 3, 1, 2,
+        "2026-12-22T09:00:00+07:00", "scheduled",
+    )
+    values["title"] = "[TEST] " + values["title"]
+    return values
 
 
 def _should_notify(events, status, added, removed, changed):
@@ -267,12 +336,12 @@ def _should_notify(events, status, added, removed, changed):
     return events.get("on_success_no_change", False)
 
 
-def _deliver(settings, subject, body):
+def _deliver(settings, values):
     for channel, sender in SENDERS.items():
         if not settings[channel].get("enabled"):
             continue
         try:
-            sender(settings, subject, body)
+            sender(settings, values)
         except Exception as exc:  # one failing channel must not stop the others
             print(f"Notification via {channel} failed: {exc}")
 
@@ -292,13 +361,11 @@ def notify_backup_result(
         return False
     if not _should_notify(settings["events"], status, added, removed, changed):
         return False
-    subject, body = _format_backup_message(
-        name, ip, status, added, removed, changed, timestamp, source
-    )
+    values = build_values(name, ip, status, added, removed, changed, timestamp, source)
     if background:
         threading.Thread(
-            target=_deliver, args=(settings, subject, body), daemon=True
+            target=_deliver, args=(settings, values), daemon=True
         ).start()
     else:
-        _deliver(settings, subject, body)
+        _deliver(settings, values)
     return True
