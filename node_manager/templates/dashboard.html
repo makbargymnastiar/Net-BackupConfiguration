@@ -97,10 +97,10 @@
             <main class="main-content">
             <!-- Node list -->
             <div id="nodes" class="tab-content active">
-              <div class="tw:mb-6 tw:flex tw:flex-wrap tw:items-end tw:justify-between tw:gap-4">
+              <div class="tw:mb-4 tw:flex tw:flex-wrap tw:items-end tw:justify-between tw:gap-3">
                 <div>
                   <p class="tw:text-xs tw:font-semibold tw:tracking-wider tw:text-brand-600 tw:uppercase">Overview</p>
-                  <h2 class="tw:mt-1 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-slate-900">Devices</h2>
+                  <h2 class="tw:mt-0.5 tw:text-xl tw:font-bold tw:tracking-tight tw:text-slate-900">Devices</h2>
                   <p class="tw:mt-1 tw:text-sm tw:text-slate-500">Backup status of every registered network device.</p>
                 </div>
                 <div class="tw:flex tw:flex-wrap tw:gap-2">
@@ -117,38 +117,38 @@
               <div class="restart-status" id="restart-status" hidden></div>
 
               <!-- Summary cards, filled by renderDeviceStats() -->
-              <div class="tw:mb-6 tw:grid tw:grid-cols-2 tw:gap-3 tw:xl:grid-cols-4" id="device-stats">
+              <div class="tw:mb-4 tw:grid tw:grid-cols-2 tw:gap-3 tw:xl:grid-cols-4" id="device-stats">
                 <div class="stat-tile">
                   <div class="tw:flex tw:items-center tw:justify-between">
-                    <span class="tw:text-sm tw:font-medium tw:text-slate-500">Total devices</span>
+                    <span class="tw:text-[13px] tw:font-medium tw:text-slate-500">Total devices</span>
                     <span class="stat-badge tw:bg-brand-50 tw:text-brand-600"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
                   </div>
-                  <strong class="tw:mt-2 tw:block tw:text-3xl tw:font-bold tw:text-slate-900" id="stat-total">-</strong>
-                  <span class="tw:mt-1 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-groups">&nbsp;</span>
+                  <strong class="tw:mt-1 tw:block tw:text-2xl tw:font-bold tw:text-slate-900" id="stat-total">-</strong>
+                  <span class="tw:mt-0.5 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-groups">&nbsp;</span>
                 </div>
                 <div class="stat-tile">
                   <div class="tw:flex tw:items-center tw:justify-between">
-                    <span class="tw:text-sm tw:font-medium tw:text-slate-500">Backup success</span>
+                    <span class="tw:text-[13px] tw:font-medium tw:text-slate-500">Backup success</span>
                     <span class="stat-badge tw:bg-emerald-50 tw:text-emerald-600"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
                   </div>
-                  <strong class="tw:mt-2 tw:block tw:text-3xl tw:font-bold tw:text-slate-900" id="stat-success">-</strong>
-                  <span class="tw:mt-1 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-success-rate">&nbsp;</span>
+                  <strong class="tw:mt-1 tw:block tw:text-2xl tw:font-bold tw:text-slate-900" id="stat-success">-</strong>
+                  <span class="tw:mt-0.5 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-success-rate">&nbsp;</span>
                 </div>
                 <div class="stat-tile">
                   <div class="tw:flex tw:items-center tw:justify-between">
-                    <span class="tw:text-sm tw:font-medium tw:text-slate-500">Needs attention</span>
+                    <span class="tw:text-[13px] tw:font-medium tw:text-slate-500">Needs attention</span>
                     <span class="stat-badge tw:bg-rose-50 tw:text-rose-600"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></span>
                   </div>
-                  <strong class="tw:mt-2 tw:block tw:text-3xl tw:font-bold tw:text-slate-900 tw:[&.is-alert]:text-rose-600" id="stat-problem">-</strong>
-                  <span class="tw:mt-1 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-problem-detail">&nbsp;</span>
+                  <strong class="tw:mt-1 tw:block tw:text-2xl tw:font-bold tw:text-slate-900 tw:[&.is-alert]:text-rose-600" id="stat-problem">-</strong>
+                  <span class="tw:mt-0.5 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-problem-detail">&nbsp;</span>
                 </div>
                 <button type="button" class="stat-tile tw:text-left tw:transition tw:hover:border-brand-200 tw:hover:shadow-md" onclick="switchTab('scheduler', {currentTarget: document.getElementById('tab-scheduler')})" title="Open backup schedule">
                   <div class="tw:flex tw:items-center tw:justify-between">
-                    <span class="tw:text-sm tw:font-medium tw:text-slate-500">Auto backup</span>
+                    <span class="tw:text-[13px] tw:font-medium tw:text-slate-500">Auto backup</span>
                     <span class="stat-badge tw:bg-amber-50 tw:text-amber-600"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span>
                   </div>
-                  <strong class="tw:mt-2 tw:block tw:truncate tw:text-xl tw:leading-9 tw:font-bold tw:text-slate-900" id="scheduler-summary-display">-</strong>
-                  <span class="tw:mt-1 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-next-run">&nbsp;</span>
+                  <strong class="tw:mt-1 tw:block tw:truncate tw:text-lg tw:leading-8 tw:font-bold tw:text-slate-900" id="scheduler-summary-display">-</strong>
+                  <span class="tw:mt-0.5 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-next-run">&nbsp;</span>
                 </button>
               </div>
 
@@ -687,9 +687,9 @@
 
             <!-- Scheduler: the Oxidized backup interval (one schedule for every device) -->
             <div id="scheduler" class="tab-content">
-              <div class="tw:mb-6">
+              <div class="tw:mb-5">
                 <p class="tw:text-xs tw:font-semibold tw:tracking-wider tw:text-brand-600 tw:uppercase">Automation</p>
-                <h2 class="tw:mt-1 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-slate-900">Backup Schedule</h2>
+                <h2 class="tw:mt-0.5 tw:text-xl tw:font-bold tw:tracking-tight tw:text-slate-900">Backup Schedule</h2>
                 <p class="tw:mt-1 tw:text-sm tw:text-slate-500">Oxidized backs up every device automatically at this interval. A new version is stored only when a configuration actually changes.</p>
               </div>
 
@@ -872,9 +872,9 @@
             </div>
 
             <div id="notifications" class="tab-content">
-              <div class="tw:mb-6">
+              <div class="tw:mb-5">
                 <p class="tw:text-xs tw:font-semibold tw:tracking-wider tw:text-brand-600 tw:uppercase">Automation</p>
-                <h2 class="tw:mt-1 tw:text-2xl tw:font-bold tw:tracking-tight tw:text-slate-900">Notifications</h2>
+                <h2 class="tw:mt-0.5 tw:text-xl tw:font-bold tw:tracking-tight tw:text-slate-900">Notifications</h2>
                 <p class="tw:mt-1 tw:text-sm tw:text-slate-500">Send backup results to Telegram, Slack or Email when a manual or scheduled backup finishes &mdash; even when nobody is logged in.</p>
               </div>
 

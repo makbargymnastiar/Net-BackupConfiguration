@@ -85,10 +85,10 @@
     @apply tw:size-4 tw:accent-brand-600;
   }
   .stat-tile {
-    @apply tw:rounded-2xl tw:border tw:border-slate-200 tw:bg-white tw:p-4 tw:shadow-xs;
+    @apply tw:rounded-xl tw:border tw:border-slate-200 tw:bg-white tw:px-4 tw:py-3 tw:shadow-xs;
   }
   .stat-badge {
-    @apply tw:grid tw:size-8 tw:shrink-0 tw:place-items-center tw:rounded-lg;
+    @apply tw:grid tw:size-7 tw:shrink-0 tw:place-items-center tw:rounded-lg;
   }
   .stat-badge svg {
     @apply tw:size-4;

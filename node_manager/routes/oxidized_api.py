@@ -163,11 +163,36 @@ def _compare_configurations(old_config, new_config):
     return aligned_lines, stats
 
 
-def _latest_backup_diff_stats(node_name):
+# How far before the run's start a stored version may be and still count as
+# produced by that run (Git commit times vs. Oxidized job times can differ).
+VERSION_TIME_TOLERANCE_SECONDS = 120
+# Used when Oxidized does not report when the run started.
+DEFAULT_RUN_WINDOW_SECONDS = 900
+
+
+def _latest_backup_diff_stats(node_name, completed_at=None, started_at=None):
+    """Change counts for the backup that just finished: newest vs. previous version.
+
+    Oxidized stores a new version only when the configuration changed. When
+    the newest stored version is older than this run, the run changed nothing,
+    so report "no change" instead of repeating the previous run's counts.
+    """
+    no_change = {"added": 0, "removed": 0, "changed": 0}
     history = get_oxidized_version_history(node_name)
     if len(history) < 2:
-        return {"added": 0, "removed": 0, "changed": 0}
+        return no_change
     newest, previous = history[0], history[1]
+    completed_epoch = _normalize_epoch(completed_at)
+    if completed_epoch is not None:
+        run_start = _normalize_epoch(started_at)
+        if run_start is None:
+            run_start = completed_epoch - DEFAULT_RUN_WINDOW_SECONDS
+        newest_epoch = _normalize_epoch(newest.get("time"))
+        if (
+            newest_epoch is not None
+            and newest_epoch < run_start - VERSION_TIME_TOLERANCE_SECONDS
+        ):
+            return no_change
     old_config = get_oxidized_version_config(
         node_name, previous.get("oid"), _normalize_epoch(previous.get("time"))
     )
@@ -229,7 +254,13 @@ def _record_scheduled_backup_results_locked(status_data):
             node.save()
 
             diff_stats = (
-                _latest_backup_diff_stats(node_name)
+                _latest_backup_diff_stats(
+                    node_name,
+                    completed_at=completed_at,
+                    started_at=(
+                        last_data.get("start") if isinstance(last_data, dict) else None
+                    ),
+                )
                 if final_status == "success"
                 else {}
             )
@@ -483,6 +514,7 @@ def oxidized_node_backup(node_name):
     if not node:
         return jsonify({"success": False, "error": "Backup failed"}), 404
 
+    triggered_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     result = trigger_oxidized_backup(node_name)
     if not result.get("success"):
         result_status = result.get("status")
@@ -576,7 +608,9 @@ def oxidized_node_backup(node_name):
         datetime.now(timezone.utc).isoformat(timespec="seconds")
     )
     node.save()
-    diff_stats = _latest_backup_diff_stats(node_name)
+    diff_stats = _latest_backup_diff_stats(
+        node_name, completed_at=node.last_backup, started_at=triggered_at
+    )
     activity_entry = activity_log_service.append_entry(
         node_name,
         node.ip,

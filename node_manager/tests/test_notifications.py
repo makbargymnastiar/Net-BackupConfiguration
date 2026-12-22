@@ -106,7 +106,7 @@ def test_scheduled_backup_result_triggers_notification(test_client_with_auth, mo
     )
     monkeypatch.setattr(
         "routes.oxidized_api._latest_backup_diff_stats",
-        lambda _n: {"added": 1, "removed": 0, "changed": 0},
+        lambda _n, **_kw: {"added": 1, "removed": 0, "changed": 0},
     )
     from routes.oxidized_api import _record_scheduled_backup_results
 

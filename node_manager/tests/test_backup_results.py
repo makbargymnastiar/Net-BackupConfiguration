@@ -515,7 +515,7 @@ def test_manual_backup_success_requires_valid_configuration(
     )
     monkeypatch.setattr(
         "routes.oxidized_api._latest_backup_diff_stats",
-        lambda _name: {"added": 1, "removed": 0, "changed": 0},
+        lambda _name, **_kw: {"added": 1, "removed": 0, "changed": 0},
     )
     monkeypatch.setattr(
         "routes.oxidized_api.trigger_oxidized_backup",
@@ -548,7 +548,7 @@ def test_manual_backup_with_no_git_diff_is_success(
     )
     monkeypatch.setattr(
         "routes.oxidized_api._latest_backup_diff_stats",
-        lambda _name: {"added": 0, "removed": 0, "changed": 0},
+        lambda _name, **_kw: {"added": 0, "removed": 0, "changed": 0},
     )
     monkeypatch.setattr(
         "routes.oxidized_api.trigger_oxidized_backup",
@@ -1053,3 +1053,70 @@ def test_activity_log_drops_entries_older_than_retention(tmp_path, monkeypatch):
 
     assert [entry["name"] for entry in entries] == ["n3"]
     assert activity_log.read_text(encoding="utf-8").count("\n") == 1
+
+
+def _patch_history(monkeypatch, history, configs):
+    monkeypatch.setattr(
+        "routes.oxidized_api.get_oxidized_version_history", lambda _name: history
+    )
+    monkeypatch.setattr(
+        "routes.oxidized_api.get_oxidized_version_config",
+        lambda _name, oid, _epoch=None: configs[oid],
+    )
+
+
+def test_diff_stats_compare_this_runs_version_with_the_previous_one(monkeypatch):
+    from routes.oxidized_api import _latest_backup_diff_stats
+
+    _patch_history(
+        monkeypatch,
+        [
+            {"oid": "v5", "time": "2026-12-22T10:00:30+00:00"},
+            {"oid": "v4", "time": "2026-12-22T08:00:30+00:00"},
+        ],
+        {
+            "v4": "hostname sw\nswitchport access vlan 10\nshutdown\n",
+            "v5": "hostname sw\nswitchport access vlan 20\nswitchport voice vlan 30\nno shutdown\n",
+        },
+    )
+
+    stats = _latest_backup_diff_stats(
+        "sw",
+        completed_at="2026-12-22T10:00:40+00:00",
+        started_at="2026-12-22T10:00:00+00:00",
+    )
+
+    from routes.oxidized_api import _compare_configurations
+
+    _, expected = _compare_configurations(
+        "hostname sw\nswitchport access vlan 10\nshutdown\n",
+        "hostname sw\nswitchport access vlan 20\nswitchport voice vlan 30\nno shutdown\n",
+    )
+    assert stats == {
+        "added": expected["added"],
+        "removed": expected["removed"],
+        "changed": expected["changed"],
+    }
+
+
+def test_diff_stats_report_no_change_when_run_stored_no_new_version(monkeypatch):
+    from routes.oxidized_api import _latest_backup_diff_stats
+
+    # Newest stored version is from the earlier run (08:00); the 10:00 run
+    # found no change, so it must not repeat the 08:00 counts.
+    _patch_history(
+        monkeypatch,
+        [
+            {"oid": "v5", "time": "2026-12-22T08:00:30+00:00"},
+            {"oid": "v4", "time": "2026-12-22T06:00:30+00:00"},
+        ],
+        {"v4": "a\n", "v5": "a\nb\n"},
+    )
+
+    stats = _latest_backup_diff_stats(
+        "sw",
+        completed_at="2026-12-22T10:00:40+00:00",
+        started_at="2026-12-22T10:00:00+00:00",
+    )
+
+    assert stats == {"added": 0, "removed": 0, "changed": 0}

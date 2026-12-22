@@ -1099,7 +1099,7 @@ function activityLogDiffBadge(item) {
   let html = "";
   if (i > 0) html += `<span class="activity-log-diff activity-log-diff-add">+${i} added</span>`;
   if (d > 0) html += `<span class="activity-log-diff activity-log-diff-del">-${d} removed</span>`;
-  if (c > 0) html += `<span class="activity-log-diff activity-log-diff-change">~${c} changed</span>`;
+  if (c > 0) html += `<span class="activity-log-diff activity-log-diff-change">~${c} modified</span>`;
   return html;
 }
 
@@ -1550,13 +1550,12 @@ function renderNodeRow(node) {
   return `
     <tr class="${active ? "device-row-active" : ""}" data-device-name="${escapeHtml(node.name)}">
       <td>
-        <div class="device-cell">
-          <div class="device-name">${escapeHtml(node.name)}</div>
-          <div class="device-model">${escapeHtml(getModelDisplayName(node.model))}</div>
-          <div class="device-ip">${escapeHtml(node.ip)}</div>
+        <div class="tw:flex tw:min-w-0 tw:flex-col tw:leading-tight">
+          <span class="tw:truncate tw:text-[13.5px] tw:font-semibold tw:text-slate-900">${escapeHtml(node.name)}</span>
+          <span class="tw:mt-0.5 tw:truncate tw:text-xs tw:text-slate-500">${escapeHtml(getModelDisplayName(node.model))} · <span class="tw:tabular-nums">${escapeHtml(node.ip)}</span></span>
         </div>
       </td>
-      <td class="connection-cell"><div class="conn-proto">${escapeHtml((node.protocol || "-").toUpperCase())}</div><div class="conn-port">${node.port || "-"}</div></td>
+      <td><span class="tw:text-[13px] tw:font-medium tw:text-slate-700">${escapeHtml((node.protocol || "-").toUpperCase())}</span><span class="tw:text-xs tw:text-slate-400"> :${node.port || "-"}</span></td>
       <td class="status-cell">${getOxidizedStatusOnly(node.name)}</td>
       <td>${formatLatestBackupDate(oxidizedStatus[node.name])}</td>
       <td>
@@ -1707,7 +1706,7 @@ function renderDevices() {
                 <thead>
                   <tr>
                     <th>Device</th>
-                    <th>Connection</th>
+                    <th>Protocol</th>
                     <th>Status</th>
                     <th>Latest Backup</th>
                     <th>Action</th>
