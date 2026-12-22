@@ -61,10 +61,13 @@ def create_activity_log_entry():
 @activity_log_bp.route("/api/activity-log", methods=["GET"])
 @login_required
 def get_activity_log_entries():
-    """Return recent activity-log entries, newest first."""
-    from routes.oxidized_api import sync_git_backup_activity
+    """Return recent activity-log entries, newest first.
 
-    sync_git_backup_activity()
+    Read-only: this runs on every dashboard load (i.e. right after login), so
+    it must not backfill Git history into the log — doing so made each login
+    look like a fresh backup run. Real outcomes are recorded when a manual
+    backup finishes or when /api/oxidized/status sees a new Oxidized run.
+    """
     limit = request.args.get("limit", default=200, type=int)
     entries = activity_log_service.read_entries(limit=limit)
     return jsonify({"entries": entries})

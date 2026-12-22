@@ -853,6 +853,50 @@ def test_compare_classifies_unpaired_replacement_lines_as_additions_and_removals
     assert (lines[3]["old_line"], lines[3]["new_line"]) == (None, 4)
 
 
+def test_compare_keeps_unrelated_replacement_lines_as_delete_and_insert():
+    from routes.oxidized_api import _compare_configurations
+
+    lines, stats = _compare_configurations(
+        "interface Ethernet1/1\n shutdown\n spanning-tree portfast\nend\n",
+        "interface Ethernet1/1\n description uplink\n switchport trunk allowed vlan 10\nend\n",
+    )
+
+    assert stats["changed"] == 0
+    assert stats["removed"] == 2
+    assert stats["added"] == 2
+    assert [line["type"] for line in lines] == [
+        "equal",
+        "delete",
+        "insert",
+        "delete",
+        "insert",
+        "equal",
+    ]
+    assert lines[1]["old_content"] == " shutdown"
+    assert lines[1]["new_line"] is None
+    assert lines[2]["old_line"] is None
+    assert lines[2]["new_content"] == " description uplink"
+
+
+def test_compare_pairs_similar_commands_as_modified():
+    from routes.oxidized_api import _compare_configurations
+
+    lines, stats = _compare_configurations(
+        "interface Ethernet1/1\n description old uplink\n switchport access vlan 10\nend\n",
+        "interface Ethernet1/1\n description new uplink\n switchport access vlan 20\nend\n",
+    )
+
+    assert stats["changed"] == 2
+    assert stats["added"] == 0
+    assert stats["removed"] == 0
+    assert [line["type"] for line in lines] == [
+        "equal",
+        "modified",
+        "modified",
+        "equal",
+    ]
+
+
 def test_compare_delete_rows_include_same_height_placeholder_data():
     from routes.oxidized_api import _compare_configurations
 
@@ -951,10 +995,10 @@ def test_activity_log_backfills_missing_git_backup_and_avoids_nearby_duplicate(
         lambda _name, oid, _epoch=None: configs[oid],
     )
 
-    response = test_client_with_auth.get("/api/activity-log")
+    from routes.oxidized_api import sync_git_backup_activity
 
-    assert response.status_code == 200
-    entries = response.json["entries"]
+    sync_git_backup_activity()
+    entries = activity_log_service.read_entries(limit=20)
     backfilled = [
         entry
         for entry in entries
@@ -971,6 +1015,32 @@ def test_activity_log_backfills_missing_git_backup_and_avoids_nearby_duplicate(
     saved_node = Node.get_by_name(node.name)
     assert saved_node.last_backup == "2026-11-23T00:00:00+00:00"
     assert saved_node.last_status == "success"
+
+
+def test_activity_log_get_is_read_only_and_does_not_backfill_on_login(
+    test_client_with_auth, monkeypatch, tmp_path
+):
+    _create_node()
+    activity_log = tmp_path / "activity.log"
+    monkeypatch.setattr(
+        activity_log_service, "ACTIVITY_LOG_FILE", str(activity_log)
+    )
+
+    def fail_if_called(*_args, **_kwargs):
+        raise AssertionError("GET /api/activity-log must not read Git history")
+
+    monkeypatch.setattr(
+        "routes.oxidized_api.get_oxidized_version_history", fail_if_called
+    )
+    monkeypatch.setattr(
+        "routes.oxidized_api.get_oxidized_version_config", fail_if_called
+    )
+
+    response = test_client_with_auth.get("/api/activity-log")
+
+    assert response.status_code == 200
+    assert response.json["entries"] == []
+    assert activity_log_service.read_entries(limit=20) == []
 
 
 def test_versions_alias_returns_history(test_client_with_auth, monkeypatch):

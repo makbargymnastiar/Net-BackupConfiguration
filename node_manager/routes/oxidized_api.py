@@ -80,76 +80,76 @@ def _compare_configurations(old_config, new_config):
     same = added = removed = changed = 0
     old_line_num = new_line_num = 0
 
+    def append_line(line_type, old_content="", new_content=""):
+        nonlocal old_line_num, new_line_num
+        has_old = line_type not in {"insert"}
+        has_new = line_type not in {"delete"}
+        if has_old:
+            old_line_num += 1
+        if has_new:
+            new_line_num += 1
+        aligned_lines.append(
+            {
+                "type": line_type,
+                "old_line": old_line_num if has_old else None,
+                "new_line": new_line_num if has_new else None,
+                "old_content": old_content if has_old else "",
+                "new_content": new_content if has_new else "",
+            }
+        )
+
+    def lines_are_corresponding(old_line, new_line):
+        old_normalized = " ".join(old_line.lower().split())
+        new_normalized = " ".join(new_line.lower().split())
+        if not old_normalized or not new_normalized:
+            return False
+        old_tokens = set(old_normalized.split())
+        new_tokens = set(new_normalized.split())
+        if not old_tokens.intersection(new_tokens):
+            return False
+        similarity = difflib.SequenceMatcher(
+            None, old_normalized, new_normalized, autojunk=False
+        ).ratio()
+        return similarity >= 0.55
+
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
         old_count = i2 - i1
         new_count = j2 - j1
         if tag == "equal":
             same += old_count
             for offset in range(old_count):
-                old_line_num += 1
-                new_line_num += 1
-                aligned_lines.append(
-                    {
-                        "type": "equal",
-                        "old_line": old_line_num,
-                        "new_line": new_line_num,
-                        "old_content": old_lines[i1 + offset],
-                        "new_content": new_lines[j1 + offset],
-                    }
+                append_line(
+                    "equal",
+                    old_lines[i1 + offset],
+                    new_lines[j1 + offset],
                 )
         elif tag == "replace":
             paired_count = min(old_count, new_count)
-            changed += paired_count
-            added += new_count - paired_count
-            removed += old_count - paired_count
-            for offset in range(max(old_count, new_count)):
-                has_old = offset < old_count
-                has_new = offset < new_count
-                if has_old:
-                    old_line_num += 1
-                if has_new:
-                    new_line_num += 1
-                aligned_lines.append(
-                    {
-                        "type": (
-                            "modified"
-                            if has_old and has_new
-                            else "insert"
-                            if has_new
-                            else "delete"
-                        ),
-                        "old_line": old_line_num if has_old else None,
-                        "new_line": new_line_num if has_new else None,
-                        "old_content": old_lines[i1 + offset] if has_old else "",
-                        "new_content": new_lines[j1 + offset] if has_new else "",
-                    }
-                )
+            for offset in range(paired_count):
+                old_line = old_lines[i1 + offset]
+                new_line = new_lines[j1 + offset]
+                if lines_are_corresponding(old_line, new_line):
+                    changed += 1
+                    append_line("modified", old_line, new_line)
+                else:
+                    removed += 1
+                    added += 1
+                    append_line("delete", old_line)
+                    append_line("insert", new_content=new_line)
+            for offset in range(paired_count, old_count):
+                removed += 1
+                append_line("delete", old_lines[i1 + offset])
+            for offset in range(paired_count, new_count):
+                added += 1
+                append_line("insert", new_content=new_lines[j1 + offset])
         elif tag == "delete":
             removed += old_count
             for offset in range(old_count):
-                old_line_num += 1
-                aligned_lines.append(
-                    {
-                        "type": "delete",
-                        "old_line": old_line_num,
-                        "new_line": None,
-                        "old_content": old_lines[i1 + offset],
-                        "new_content": "",
-                    }
-                )
+                append_line("delete", old_lines[i1 + offset])
         elif tag == "insert":
             added += new_count
             for offset in range(new_count):
-                new_line_num += 1
-                aligned_lines.append(
-                    {
-                        "type": "insert",
-                        "old_line": None,
-                        "new_line": new_line_num,
-                        "old_content": "",
-                        "new_content": new_lines[j1 + offset],
-                    }
-                )
+                append_line("insert", new_content=new_lines[j1 + offset])
 
     stats = {
         "same": same,
