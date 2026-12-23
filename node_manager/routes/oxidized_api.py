@@ -26,6 +26,7 @@ from services.docker_service import restart_oxidized_container
 from models.node import Node
 from services import activity_log_service, notification_service
 import threading
+import time
 import os
 
 # Configuration (will be set by app.py)
@@ -168,6 +169,10 @@ def _compare_configurations(old_config, new_config):
 VERSION_TIME_TOLERANCE_SECONDS = 120
 # Used when Oxidized does not report when the run started.
 DEFAULT_RUN_WINDOW_SECONDS = 900
+# Oxidized marks a run finished before it commits the new version to Git, so
+# the version can show up a few seconds late. Re-check for this long before
+# concluding the run changed nothing.
+PENDING_DIFF_MAX_AGE_SECONDS = 120
 
 
 def _latest_backup_diff_stats(node_name, completed_at=None, started_at=None):
@@ -176,8 +181,11 @@ def _latest_backup_diff_stats(node_name, completed_at=None, started_at=None):
     Oxidized stores a new version only when the configuration changed. When
     the newest stored version is older than this run, the run changed nothing,
     so report "no change" instead of repeating the previous run's counts.
+
+    The result carries "_resolved": False while the counts may still change:
+    the run's version is not in Git yet, or a version could not be read.
     """
-    no_change = {"added": 0, "removed": 0, "changed": 0}
+    no_change = {"added": 0, "removed": 0, "changed": 0, "_resolved": True}
     history = get_oxidized_version_history(node_name)
     if len(history) < 2:
         return no_change
@@ -192,7 +200,7 @@ def _latest_backup_diff_stats(node_name, completed_at=None, started_at=None):
             newest_epoch is not None
             and newest_epoch < run_start - VERSION_TIME_TOLERANCE_SECONDS
         ):
-            return no_change
+            return dict(no_change, _resolved=False)
     old_config = get_oxidized_version_config(
         node_name, previous.get("oid"), _normalize_epoch(previous.get("time"))
     )
@@ -200,13 +208,99 @@ def _latest_backup_diff_stats(node_name, completed_at=None, started_at=None):
         node_name, newest.get("oid"), _normalize_epoch(newest.get("time"))
     )
     if not isinstance(old_config, str) or not isinstance(new_config, str):
-        return {"added": None, "removed": None, "changed": None}
+        return {"added": None, "removed": None, "changed": None, "_resolved": False}
     _, stats = _compare_configurations(old_config, new_config)
     return {
         "added": stats["added"],
         "removed": stats["removed"],
         "changed": stats["changed"],
+        "_resolved": True,
     }
+
+
+# Successful runs whose change counts were not final when logged. Each poll
+# re-checks them and fixes the log row (and sends the delayed notification).
+_pending_diff_checks = []
+
+
+def _log_backup_success(node_name, ip, timestamp, started_at, source):
+    """Write the SUCCESS row and notify, or defer both until Git catches up."""
+    diff_stats = _latest_backup_diff_stats(
+        node_name, completed_at=timestamp, started_at=started_at
+    )
+    entry = activity_log_service.append_entry(
+        node_name,
+        ip,
+        "SUCCESS",
+        insert=diff_stats.get("added"),
+        delete=diff_stats.get("removed"),
+        changed=diff_stats.get("changed"),
+        timestamp=timestamp,
+    )
+    if diff_stats.get("_resolved", True):
+        _notify_success(node_name, ip, timestamp, source, diff_stats)
+    else:
+        _pending_diff_checks.append(
+            {
+                "node": node_name,
+                "ip": ip,
+                "timestamp": entry.get("timestamp", timestamp),
+                "completed_at": timestamp,
+                "started_at": started_at,
+                "source": source,
+                "fallback": diff_stats,
+                "queued": time.monotonic(),
+            }
+        )
+    return entry
+
+
+def _notify_success(node_name, ip, timestamp, source, diff_stats):
+    notification_service.notify_backup_result(
+        node_name,
+        ip,
+        "SUCCESS",
+        added=diff_stats.get("added"),
+        removed=diff_stats.get("removed"),
+        changed=diff_stats.get("changed"),
+        timestamp=timestamp,
+        source=source,
+    )
+
+
+def _resolve_pending_diffs():
+    """Finish change counts for recent runs whose Git version arrived late."""
+    still_pending = []
+    for item in _pending_diff_checks:
+        stats = _latest_backup_diff_stats(
+            item["node"],
+            completed_at=item["completed_at"],
+            started_at=item["started_at"],
+        )
+        expired = (
+            time.monotonic() - item["queued"] >= PENDING_DIFF_MAX_AGE_SECONDS
+        )
+        if not stats.get("_resolved", True) and not expired:
+            still_pending.append(item)
+            continue
+        if not stats.get("_resolved", True):
+            # No new version appeared: the run really changed nothing.
+            stats = (
+                {"added": 0, "removed": 0, "changed": 0}
+                if stats.get("added") is None
+                else stats
+            )
+        activity_log_service.update_entry_diff(
+            item["node"],
+            item["timestamp"],
+            insert=stats.get("added"),
+            delete=stats.get("removed"),
+            changed=stats.get("changed"),
+        )
+        _notify_success(
+            item["node"], item["ip"], item["completed_at"], item["source"], stats
+        )
+    _pending_diff_checks[:] = still_pending
 
 
 # The dashboard poll and the background watcher both reconcile results; the
@@ -221,6 +315,7 @@ def _record_scheduled_backup_results(status_data):
 
 
 def _record_scheduled_backup_results_locked(status_data):
+    _resolve_pending_diffs()
     for node_name, payload in _status_entries(status_data):
         node = Node.get_by_name(node_name)
         if not node:
@@ -253,36 +348,25 @@ def _record_scheduled_backup_results_locked(status_data):
             node.last_status = final_status
             node.save()
 
-            diff_stats = (
-                _latest_backup_diff_stats(
+            if final_status == "success":
+                _log_backup_success(
                     node_name,
-                    completed_at=completed_at,
-                    started_at=(
-                        last_data.get("start") if isinstance(last_data, dict) else None
-                    ),
+                    node.ip,
+                    completed_at,
+                    last_data.get("start") if isinstance(last_data, dict) else None,
+                    "scheduled",
                 )
-                if final_status == "success"
-                else {}
-            )
-            activity_log_service.append_entry(
-                node_name,
-                node.ip,
-                "SUCCESS" if final_status == "success" else "FAILED",
-                insert=diff_stats.get("added"),
-                delete=diff_stats.get("removed"),
-                changed=diff_stats.get("changed"),
-                timestamp=completed_at,
-            )
-            notification_service.notify_backup_result(
-                node_name,
-                node.ip,
-                "SUCCESS" if final_status == "success" else "FAILED",
-                added=diff_stats.get("added"),
-                removed=diff_stats.get("removed"),
-                changed=diff_stats.get("changed"),
-                timestamp=completed_at,
-                source="scheduled",
-            )
+            else:
+                activity_log_service.append_entry(
+                    node_name, node.ip, "FAILED", timestamp=completed_at
+                )
+                notification_service.notify_backup_result(
+                    node_name,
+                    node.ip,
+                    "FAILED",
+                    timestamp=completed_at,
+                    source="scheduled",
+                )
             payload["status"] = node.last_status
             continue
 
@@ -608,28 +692,11 @@ def oxidized_node_backup(node_name):
         datetime.now(timezone.utc).isoformat(timespec="seconds")
     )
     node.save()
-    diff_stats = _latest_backup_diff_stats(
-        node_name, completed_at=node.last_backup, started_at=triggered_at
-    )
-    activity_entry = activity_log_service.append_entry(
-        node_name,
-        node.ip,
-        "SUCCESS",
-        insert=diff_stats.get("added"),
-        delete=diff_stats.get("removed"),
-        changed=diff_stats.get("changed"),
-        timestamp=node.last_backup,
-    )
-    notification_service.notify_backup_result(
-        node_name,
-        node.ip,
-        "SUCCESS",
-        added=diff_stats.get("added"),
-        removed=diff_stats.get("removed"),
-        changed=diff_stats.get("changed"),
-        timestamp=node.last_backup,
-        source="manual",
-    )
+    # Same lock as the status poll: both may queue or resolve pending diffs.
+    with _reconcile_lock:
+        activity_entry = _log_backup_success(
+            node_name, node.ip, node.last_backup, triggered_at, "manual"
+        )
     return jsonify(
         {
             "success": True,

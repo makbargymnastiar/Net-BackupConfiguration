@@ -231,3 +231,32 @@ def read_entries(limit=200):
             }
         )
     return entries
+
+
+def update_entry_diff(name, timestamp, insert=None, delete=None, changed=None):
+    """Replace the diff field of an existing SUCCESS backup row.
+
+    Used when a backup's change counts are only known a little after the row
+    was written (Oxidized commits the new version to Git after it reports the
+    run as finished). Returns True when a row was updated.
+    """
+    try:
+        with open(ACTIVITY_LOG_FILE, "r", encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except FileNotFoundError:
+        return False
+    target_ts = str(timestamp or "").strip()
+    target_name = str(name or "").replace("|", "/").strip()
+    new_diff = _format_diff("SUCCESS", insert, delete, changed)
+    for index in range(len(lines) - 1, -1, -1):
+        parts = [p.strip() for p in lines[index].split("|")]
+        if len(parts) < 5 or len(parts) > 5:
+            # Rows with a 6th field are custom events (no diff to update).
+            continue
+        if parts[0] == target_ts and parts[1] == target_name and parts[3] == "SUCCESS":
+            parts[4] = new_diff
+            lines[index] = " | ".join(parts)
+            with open(ACTIVITY_LOG_FILE, "w", encoding="utf-8") as f:
+                f.write("\n".join(lines) + "\n")
+            return True
+    return False

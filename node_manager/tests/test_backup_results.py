@@ -1096,6 +1096,7 @@ def test_diff_stats_compare_this_runs_version_with_the_previous_one(monkeypatch)
         "added": expected["added"],
         "removed": expected["removed"],
         "changed": expected["changed"],
+        "_resolved": True,
     }
 
 
@@ -1119,4 +1120,84 @@ def test_diff_stats_report_no_change_when_run_stored_no_new_version(monkeypatch)
         started_at="2026-12-22T10:00:00+00:00",
     )
 
-    assert stats == {"added": 0, "removed": 0, "changed": 0}
+    # Not final yet: Git may still receive this run's version.
+    assert stats == {"added": 0, "removed": 0, "changed": 0, "_resolved": False}
+
+
+def test_late_git_version_updates_log_row_and_notifies_with_real_counts(
+    monkeypatch, tmp_path
+):
+    import routes.oxidized_api as ox
+
+    monkeypatch.setattr(
+        activity_log_service, "ACTIVITY_LOG_FILE", str(tmp_path / "activity.log")
+    )
+    monkeypatch.setattr(ox, "_pending_diff_checks", [])
+    sent = []
+    monkeypatch.setattr(
+        ox.notification_service,
+        "notify_backup_result",
+        lambda *a, **kw: sent.append(kw),
+    )
+    old_version = {"oid": "v4", "time": "2026-12-22T08:00:30+00:00"}
+    older = {"oid": "v3", "time": "2026-12-22T06:00:30+00:00"}
+    new_version = {"oid": "v5", "time": "2026-12-22T10:00:45+00:00"}
+    configs = {
+        "v3": "a\n",
+        "v4": "a\nb\n",
+        "v5": "a\nb\nc\nd\n",
+    }
+    history = [old_version, older]  # Git has not received v5 yet
+    monkeypatch.setattr(ox, "get_oxidized_version_history", lambda _n: list(history))
+    monkeypatch.setattr(
+        ox, "get_oxidized_version_config", lambda _n, oid, _e=None: configs[oid]
+    )
+
+    ox._log_backup_success(
+        "sw1", "192.0.2.1", "2026-12-22T10:00:40+00:00",
+        "2026-12-22T10:00:00+00:00", "scheduled",
+    )
+    first = activity_log_service.read_entries(limit=5)[0]
+    assert (first["added"], first["changed"]) == (0, 0)
+    assert sent == []  # notification waits for the final counts
+    assert len(ox._pending_diff_checks) == 1
+
+    history.insert(0, new_version)  # the commit lands
+    ox._resolve_pending_diffs()
+
+    entries = activity_log_service.read_entries(limit=5)
+    assert len(entries) == 1
+    assert entries[0]["added"] == 2
+    assert entries[0]["status"] == "SUCCESS"
+    assert sent and sent[0]["added"] == 2
+    assert ox._pending_diff_checks == []
+
+
+def test_pending_diff_expires_as_no_change(monkeypatch, tmp_path):
+    import routes.oxidized_api as ox
+
+    monkeypatch.setattr(
+        activity_log_service, "ACTIVITY_LOG_FILE", str(tmp_path / "activity.log")
+    )
+    monkeypatch.setattr(ox, "_pending_diff_checks", [])
+    monkeypatch.setattr(ox, "PENDING_DIFF_MAX_AGE_SECONDS", 0)
+    sent = []
+    monkeypatch.setattr(
+        ox.notification_service, "notify_backup_result", lambda *a, **kw: sent.append(kw)
+    )
+    history = [
+        {"oid": "v4", "time": "2026-12-22T08:00:30+00:00"},
+        {"oid": "v3", "time": "2026-12-22T06:00:30+00:00"},
+    ]
+    monkeypatch.setattr(ox, "get_oxidized_version_history", lambda _n: history)
+
+    ox._log_backup_success(
+        "sw1", "192.0.2.1", "2026-12-22T10:00:40+00:00",
+        "2026-12-22T10:00:00+00:00", "scheduled",
+    )
+    ox._resolve_pending_diffs()
+
+    entry = activity_log_service.read_entries(limit=1)[0]
+    assert (entry["added"], entry["removed"], entry["changed"]) == (0, 0, 0)
+    assert sent and sent[0]["added"] == 0
+    assert ox._pending_diff_checks == []

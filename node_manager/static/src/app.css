@@ -222,4 +222,19 @@
   .activity-log-time {
     @apply tw:text-[11px] tw:text-slate-400;
   }
+
+  /* Scrollable areas keep scrolling (wheel, touchpad, keyboard) but do not
+     show a scrollbar track. */
+  .content,
+  .sidebar nav,
+  .right-panel-section-body,
+  .diff-pane-body {
+    scrollbar-width: none;
+  }
+  .content::-webkit-scrollbar,
+  .sidebar nav::-webkit-scrollbar,
+  .right-panel-section-body::-webkit-scrollbar,
+  .diff-pane-body::-webkit-scrollbar {
+    display: none;
+  }
 }
