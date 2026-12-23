@@ -1094,12 +1094,12 @@ function activityLogDiffBadge(item) {
   const d = del || 0;
   const c = changed || 0;
   if (i === 0 && d === 0 && c === 0) {
-    return '<span class="act-badge tw:bg-slate-100 tw:text-slate-500">No change</span>';
+    return '<span class="activity-log-diff activity-log-diff-none">no change</span>';
   }
   let html = "";
-  if (i > 0) html += `<span class="act-badge tw:bg-emerald-50 tw:text-emerald-700">+${i} added</span>`;
-  if (d > 0) html += `<span class="act-badge tw:bg-rose-50 tw:text-rose-700">-${d} removed</span>`;
-  if (c > 0) html += `<span class="act-badge tw:bg-amber-50 tw:text-amber-700">~${c} modified</span>`;
+  if (i > 0) html += `<span class="activity-log-diff activity-log-diff-add">+${i} added</span>`;
+  if (d > 0) html += `<span class="activity-log-diff activity-log-diff-del">-${d} removed</span>`;
+  if (c > 0) html += `<span class="activity-log-diff activity-log-diff-change">~${c} modified</span>`;
   return html;
 }
 
@@ -1146,80 +1146,56 @@ function renderActivityLog() {
     container.innerHTML = ACTIVITY_LOG_EMPTY_HTML;
     return;
   }
-  let lastDay = "";
   container.innerHTML = list
     .map((entry) => {
       const d = new Date(entry.timestamp);
-      const valid = !isNaN(d.getTime());
-      const day = valid ? activityDayLabel(d) : "";
-      const dayHeader = day && day !== lastDay ? `<div class="act-day">${day}</div>` : "";
-      if (day) lastDay = day;
-      const fullTime = valid
-        ? `${d.getDate()} ${MONTH_ABBR_EN[d.getMonth()]} ${d.getFullYear()}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`
-        : "";
-
-      let kind = "failed";
-      let titleText = "Backup failed";
+      const dateLine = isNaN(d.getTime())
+        ? ""
+        : d.toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          });
+      const timeLine = isNaN(d.getTime())
+        ? ""
+        : `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}`;
+      let dotClass = "activity-log-dot-failed";
+      let titleClass = "activity-log-title-failed";
+      let titleText = "Backup Failed";
       if (entry.status === "pending") {
-        kind = "pending";
-        titleText = "Waiting for backup\u2026";
+        dotClass = "activity-log-dot-pending";
+        titleClass = "activity-log-title-pending";
+        titleText = "Waiting For Backup\u2026";
       } else if (entry.status === "success") {
-        kind = "success";
-        titleText = "Backup completed";
+        dotClass = "activity-log-dot-success";
+        titleClass = "activity-log-title-success";
+        titleText = "Backup Completed";
       }
       // Non-backup events (e.g. "Node updated successfully") carry a custom
       // label that replaces the backup title; they never show a diff badge.
+      // Every word is capitalised so labels read consistently in the log.
       if (entry.message) {
-        kind = "event";
         titleText = escapeHtml(toTitleCase(entry.message));
       }
       const badges = entry.message ? "" : activityLogDiffBadge(entry);
-      return `${dayHeader}
-        <div class="act-item">
-          <span class="act-icon ${ACTIVITY_ICON_TONES[kind]}" aria-hidden="true">${ACTIVITY_ICONS[kind]}</span>
-          <div class="act-card">
-            <div class="tw:flex tw:items-baseline tw:justify-between tw:gap-2">
-              <span class="tw:truncate tw:text-[13px] tw:font-semibold tw:text-slate-800">${titleText}</span>
-              <time class="tw:shrink-0 tw:text-[11px] tw:text-slate-400" title="${escapeHtml(fullTime)}">${escapeHtml(valid ? activityRelativeTime(d) : "")}</time>
-            </div>
-            <div class="tw:mt-0.5 tw:truncate tw:text-xs tw:text-slate-600">
-              <span class="tw:font-medium">${escapeHtml(entry.hostname)}</span>${entry.ip ? `<span class="tw:text-slate-400"> · ${escapeHtml(entry.ip)}</span>` : ""}
-            </div>
-            ${badges ? `<div class="tw:mt-1.5 tw:flex tw:flex-wrap tw:gap-1">${badges}</div>` : ""}
+      return `
+        <div class="activity-log-item">
+          <div class="activity-log-title ${titleClass}">
+            <span class="activity-log-dot ${dotClass}" aria-hidden="true"></span>
+              ${titleText}
           </div>
-        </div>`;
+          <div class="activity-log-details">
+            <div class="activity-log-info">
+              <div class="activity-log-hostname">${escapeHtml(entry.hostname)}</div>
+              <div class="activity-log-date">${escapeHtml(dateLine)}</div>
+              <div class="activity-log-time">${escapeHtml(timeLine)}</div>
+            </div>
+            <div class="activity-log-diff-column">${badges}</div>
+          </div>
+        </div>
+      `;
     })
     .join("");
-}
-
-const ACTIVITY_ICONS = {
-  success: '<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
-  failed: '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>',
-  pending: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2 2"/></svg>',
-  event: '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/></svg>',
-};
-const ACTIVITY_ICON_TONES = {
-  success: "tw:bg-emerald-100 tw:text-emerald-600",
-  failed: "tw:bg-rose-100 tw:text-rose-600",
-  pending: "tw:bg-amber-100 tw:text-amber-600",
-  event: "tw:bg-brand-100 tw:text-brand-600",
-};
-
-function activityDayLabel(d) {
-  const today = new Date();
-  const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
-  const diffDays = Math.round((startOf(today) - startOf(d)) / 86400000);
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
-  return `${d.getDate()} ${MONTH_ABBR_EN[d.getMonth()]} ${d.getFullYear()}`;
-}
-
-function activityRelativeTime(d) {
-  const seconds = Math.round((Date.now() - d.getTime()) / 1000);
-  if (seconds < 60) return "just now";
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ago`;
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
 // Records a one-off activity event (e.g. a successful device edit) directly to

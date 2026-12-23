@@ -174,32 +174,52 @@
     @apply tw:text-xs tw:text-slate-400;
   }
 
-  /* ---- Activity log timeline ---- */
-  .act-day {
-    @apply tw:sticky tw:top-0 tw:z-10 tw:-mx-1 tw:mb-2 tw:bg-white/90 tw:px-1 tw:py-1 tw:text-[11px] tw:font-semibold tw:tracking-wider tw:text-slate-400 tw:uppercase tw:backdrop-blur;
+  /* ---- Activity log (design only; markup unchanged) ----
+     Each entry becomes a soft card; the left stripe follows the entry's
+     status, read from its existing title class. Badges keep their style. */
+  #activity-log-panel {
+    @apply tw:bg-slate-50/70 tw:px-3 tw:pt-3;
   }
-  .act-item {
-    @apply tw:relative tw:flex tw:gap-3 tw:pb-3;
+  .activity-log-item {
+    @apply tw:mb-2 tw:rounded-xl tw:border tw:border-l-[3px] tw:border-slate-200 tw:border-l-slate-300 tw:bg-white tw:px-3 tw:py-2.5 tw:shadow-xs tw:transition tw:hover:shadow-sm;
   }
-  .act-item::before {
-    @apply tw:absolute tw:top-8 tw:bottom-0 tw:left-[13px] tw:w-px tw:bg-slate-200 tw:content-[''];
+  .activity-log-item:last-child {
+    @apply tw:border-b tw:border-b-slate-200;
   }
-  .act-item:last-child::before {
-    @apply tw:hidden;
+  .activity-log-item:has(.activity-log-title-success) {
+    @apply tw:border-l-emerald-400;
   }
-  .act-icon {
-    @apply tw:z-[1] tw:grid tw:size-7 tw:shrink-0 tw:place-items-center tw:rounded-full tw:ring-4 tw:ring-white;
+  .activity-log-item:has(.activity-log-title-failed) {
+    @apply tw:border-l-rose-400;
   }
-  .act-icon svg {
-    @apply tw:size-3.5 tw:fill-none tw:stroke-current;
-    stroke-width: 2.4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  .activity-log-item:has(.activity-log-title-pending) {
+    @apply tw:border-l-amber-400;
   }
-  .act-card {
-    @apply tw:min-w-0 tw:flex-1 tw:rounded-xl tw:border tw:border-slate-200/80 tw:bg-white tw:px-3 tw:py-2 tw:shadow-xs tw:transition tw:hover:border-slate-300 tw:hover:shadow-sm;
+  .activity-log-title {
+    @apply tw:gap-2 tw:text-[13px];
   }
-  .act-badge {
-    @apply tw:inline-flex tw:items-center tw:rounded-md tw:px-1.5 tw:py-0.5 tw:text-[11px] tw:font-semibold;
+  .activity-log-dot {
+    @apply tw:size-2 tw:ring-3;
+  }
+  .activity-log-dot-success {
+    @apply tw:ring-emerald-100;
+  }
+  .activity-log-dot-failed {
+    @apply tw:ring-rose-100;
+  }
+  .activity-log-dot-pending {
+    @apply tw:ring-amber-100;
+  }
+  .activity-log-details {
+    @apply tw:mt-1.5 tw:pl-4;
+  }
+  .activity-log-hostname {
+    @apply tw:text-[13px] tw:font-semibold tw:text-slate-800;
+  }
+  .activity-log-date {
+    @apply tw:mt-0.5 tw:text-xs tw:text-slate-500;
+  }
+  .activity-log-time {
+    @apply tw:text-[11px] tw:text-slate-400;
   }
 }

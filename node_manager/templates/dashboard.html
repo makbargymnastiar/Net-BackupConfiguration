@@ -103,16 +103,6 @@
                   <h2 class="tw:mt-0.5 tw:text-xl tw:font-bold tw:tracking-tight tw:text-slate-900">Devices</h2>
                   <p class="tw:mt-1 tw:text-sm tw:text-slate-500">Backup status of every registered network device.</p>
                 </div>
-                <div class="tw:flex tw:flex-wrap tw:gap-2">
-                  <button class="ui-btn" onclick="refreshOxidizedStatus()" id="btn-refresh" title="Refresh device list and Oxidized status">
-                    <svg viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg>
-                    <span id="btn-refresh-label">Refresh</span>
-                  </button>
-                  <button class="ui-btn ui-btn-danger" onclick="restartOxidizedContainer()" id="btn-restart-oxidized" title="Restart the Oxidized backup service (interrupts running backups)">
-                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/></svg>
-                    <span id="btn-restart-oxidized-label">Restart Oxidized</span>
-                  </button>
-                </div>
               </div>
               <div class="restart-status" id="restart-status" hidden></div>
 
@@ -136,22 +126,20 @@
                 </button>
               </div>
 
-              <!-- Search and Filter Bar -->
-              <div class="search-filter-bar">
-                <input
-                  type="text"
-                  id="nodeSearch"
-                  placeholder="Search device, group, or IP..."
-                  oninput="filterNodes()"
-                  class="input-flex"
-                />
-                <select
-                  id="nodeGroupFilter"
-                  onchange="filterNodes()"
-                  class="select-min150"
-                >
+              <!-- Search, filter and actions on one row -->
+              <div class="tw:mb-4 tw:flex tw:flex-wrap tw:items-center tw:gap-2">
+                <input type="text" id="nodeSearch" placeholder="Search device, group, or IP..." oninput="filterNodes()" class="ui-input tw:h-9 tw:min-w-48 tw:flex-1" />
+                <select id="nodeGroupFilter" onchange="filterNodes()" class="ui-input tw:h-9 tw:w-auto tw:min-w-36">
                   <option value="">All Groups</option>
                 </select>
+                <button class="ui-btn" onclick="refreshOxidizedStatus()" id="btn-refresh" title="Refresh device list and Oxidized status">
+                  <svg viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg>
+                  <span id="btn-refresh-label">Refresh</span>
+                </button>
+                <button class="ui-btn ui-btn-danger" onclick="restartOxidizedContainer()" id="btn-restart-oxidized" title="Restart the Oxidized backup service (interrupts running backups)">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/></svg>
+                  <span id="btn-restart-oxidized-label">Restart Oxidized</span>
+                </button>
               </div>
               <div id="groups-sections">
                 <div

@@ -3605,17 +3605,25 @@ tbody tr:hover {
   font-size: 11.5px;
 }
 .group-devices-table .col-device {
-  width: 32%;
+  width: 30%;
 }
 .group-devices-table .col-connection {
   width: 12%;
 }
 .group-devices-table .col-status {
-  width: 18%;
+  width: 20%;
 }
 .group-devices-table .col-latest {
   width: 20%;
 }
 .group-devices-table .col-action {
   width: 18%;
+}
+
+/* Laptops (1201px-1535px): a narrower right panel leaves the device table
+   and summary cards enough room, so nothing is cut off or scrolls sideways. */
+@media (min-width: 1201px) and (max-width: 1535px) {
+  .right-panel {
+    width: 340px;
+  }
 }
