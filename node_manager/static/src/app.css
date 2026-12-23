@@ -37,17 +37,11 @@
 
 /* Small set of shared components, built from Tailwind utilities. */
 @layer components {
-  .nav-item {
-    @apply tw:flex tw:shrink-0 tw:cursor-pointer tw:items-center tw:gap-3 tw:rounded-lg tw:border-0 tw:bg-transparent tw:px-3 tw:py-2 tw:text-left tw:text-[13.5px] tw:font-medium tw:whitespace-nowrap tw:text-slate-600 tw:transition-colors tw:hover:bg-slate-100 tw:hover:text-slate-900 tw:lg:w-full;
-  }
-  .nav-item.active {
-    @apply tw:bg-brand-50 tw:font-semibold tw:text-brand-700;
-  }
-  .nav-item svg,
+  /* Stroke icons inside buttons and summary badges. */
   .ui-btn svg,
   .stat-badge svg {
-    @apply tw:size-[18px] tw:shrink-0 tw:fill-none tw:stroke-current;
-    stroke-width: 1.8;
+    @apply tw:size-4 tw:shrink-0 tw:fill-none tw:stroke-current;
+    stroke-width: 1.9;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
@@ -84,15 +78,6 @@
   .ui-switch input {
     @apply tw:size-4 tw:accent-brand-600;
   }
-  .stat-tile {
-    @apply tw:rounded-xl tw:border tw:border-slate-200 tw:bg-white tw:px-4 tw:py-3 tw:shadow-xs;
-  }
-  .stat-badge {
-    @apply tw:grid tw:size-7 tw:shrink-0 tw:place-items-center tw:rounded-lg;
-  }
-  .stat-badge svg {
-    @apply tw:size-4;
-  }
   .preset-chip {
     @apply tw:flex tw:cursor-pointer tw:flex-col tw:items-center tw:rounded-xl tw:border tw:border-slate-200 tw:bg-white tw:px-2 tw:py-3 tw:text-slate-700 tw:transition tw:hover:border-brand-300 tw:hover:bg-brand-50;
   }
@@ -127,19 +112,94 @@
   .config-subnav {
     @apply tw:hidden;
   }
-  .config-subnav.is-open {
-    @apply tw:lg:mb-1 tw:lg:ml-[1.35rem] tw:lg:flex tw:lg:flex-col tw:lg:gap-0.5 tw:lg:border-l tw:lg:border-slate-200 tw:lg:pl-2;
+
+  /* ---- Navigation rail ---- */
+  .nav-item {
+    @apply tw:flex tw:shrink-0 tw:cursor-pointer tw:items-center tw:gap-3 tw:rounded-xl tw:border-0 tw:bg-transparent tw:px-2 tw:py-1.5 tw:text-left tw:text-[13.5px] tw:font-medium tw:whitespace-nowrap tw:text-slate-600 tw:transition tw:hover:bg-white/70 tw:hover:text-slate-900 tw:lg:w-full;
+  }
+  .nav-item svg {
+    @apply tw:box-content tw:size-4 tw:shrink-0 tw:rounded-lg tw:bg-white tw:fill-none tw:p-[7px] tw:text-slate-500 tw:shadow-xs tw:ring-1 tw:ring-slate-200/80 tw:transition tw:stroke-current;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .nav-item:hover svg {
+    @apply tw:text-brand-600;
+  }
+  .nav-item.active {
+    @apply tw:bg-white tw:font-semibold tw:text-slate-900 tw:shadow-sm tw:ring-1 tw:ring-slate-200/70;
+  }
+  .nav-item.active svg {
+    @apply tw:bg-gradient-to-br tw:from-brand-500 tw:to-brand-700 tw:text-white tw:ring-0 tw:shadow-brand-600/30;
   }
   .nav-subitem {
-    @apply tw:cursor-pointer tw:rounded-md tw:border-0 tw:bg-transparent tw:px-3 tw:py-1.5 tw:text-left tw:text-[13px] tw:font-medium tw:whitespace-nowrap tw:text-slate-500 tw:transition-colors tw:hover:bg-slate-100 tw:hover:text-slate-900;
+    @apply tw:relative tw:cursor-pointer tw:rounded-lg tw:border-0 tw:bg-transparent tw:py-1.5 tw:pr-3 tw:pl-4 tw:text-left tw:text-[13px] tw:whitespace-nowrap tw:text-slate-500 tw:transition-colors tw:hover:text-slate-900;
+  }
+  .nav-subitem::before {
+    @apply tw:absolute tw:top-1/2 tw:left-0 tw:size-1.5 tw:-translate-y-1/2 tw:rounded-full tw:bg-slate-300 tw:content-[''];
   }
   .nav-subitem.active {
-    @apply tw:bg-brand-50 tw:text-brand-700;
+    @apply tw:font-semibold tw:text-brand-700;
   }
-  .cfg-tab {
-    @apply tw:shrink-0 tw:cursor-pointer tw:rounded-lg tw:border-0 tw:bg-transparent tw:px-3.5 tw:py-2 tw:text-sm tw:font-medium tw:whitespace-nowrap tw:text-slate-600 tw:transition-colors tw:hover:bg-slate-100 tw:hover:text-slate-900;
+  .nav-subitem.active::before {
+    @apply tw:bg-brand-500 tw:ring-3 tw:ring-brand-100;
   }
-  .cfg-tab.active {
-    @apply tw:bg-brand-50 tw:font-semibold tw:text-brand-700;
+  .config-subnav.is-open {
+    @apply tw:lg:mt-1 tw:lg:mb-2 tw:lg:ml-[1.85rem] tw:lg:flex tw:lg:flex-col tw:lg:gap-0.5;
+  }
+
+  /* ---- Devices summary strip ---- */
+  .stat-tile {
+    @apply tw:flex tw:items-center tw:gap-3 tw:rounded-xl tw:border tw:border-slate-200 tw:bg-white tw:px-3 tw:py-2.5 tw:shadow-xs;
+  }
+  .stat-badge {
+    @apply tw:grid tw:size-9 tw:shrink-0 tw:place-items-center tw:rounded-lg;
+  }
+  .stat-badge svg {
+    @apply tw:size-[18px];
+  }
+  .stat-text {
+    @apply tw:flex tw:min-w-0 tw:flex-col tw:leading-tight;
+  }
+  .stat-label {
+    @apply tw:truncate tw:text-xs tw:font-medium tw:text-slate-500;
+  }
+  .stat-line {
+    @apply tw:mt-0.5 tw:flex tw:min-w-0 tw:flex-wrap tw:items-baseline tw:gap-x-1.5;
+  }
+  .stat-line strong {
+    @apply tw:text-lg tw:font-bold tw:whitespace-nowrap tw:text-slate-900;
+  }
+  .stat-line small {
+    @apply tw:text-xs tw:text-slate-400;
+  }
+
+  /* ---- Activity log timeline ---- */
+  .act-day {
+    @apply tw:sticky tw:top-0 tw:z-10 tw:-mx-1 tw:mb-2 tw:bg-white/90 tw:px-1 tw:py-1 tw:text-[11px] tw:font-semibold tw:tracking-wider tw:text-slate-400 tw:uppercase tw:backdrop-blur;
+  }
+  .act-item {
+    @apply tw:relative tw:flex tw:gap-3 tw:pb-3;
+  }
+  .act-item::before {
+    @apply tw:absolute tw:top-8 tw:bottom-0 tw:left-[13px] tw:w-px tw:bg-slate-200 tw:content-[''];
+  }
+  .act-item:last-child::before {
+    @apply tw:hidden;
+  }
+  .act-icon {
+    @apply tw:z-[1] tw:grid tw:size-7 tw:shrink-0 tw:place-items-center tw:rounded-full tw:ring-4 tw:ring-white;
+  }
+  .act-icon svg {
+    @apply tw:size-3.5 tw:fill-none tw:stroke-current;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .act-card {
+    @apply tw:min-w-0 tw:flex-1 tw:rounded-xl tw:border tw:border-slate-200/80 tw:bg-white tw:px-3 tw:py-2 tw:shadow-xs tw:transition tw:hover:border-slate-300 tw:hover:shadow-sm;
+  }
+  .act-badge {
+    @apply tw:inline-flex tw:items-center tw:rounded-md tw:px-1.5 tw:py-0.5 tw:text-[11px] tw:font-semibold;
   }
 }

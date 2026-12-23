@@ -13,7 +13,7 @@
     <div class="app-shell tw:flex tw:min-h-screen tw:flex-col tw:bg-slate-50 tw:lg:flex-row tw:min-[1201px]:h-screen tw:min-[1201px]:overflow-hidden">
       <!-- Navigation. Vertical rail on desktop, horizontal bar on small screens.
            Hook classes used by dashboard.js: .sidebar, .tab, .user-menu-wrap. -->
-      <aside class="sidebar tw:z-30 tw:flex tw:shrink-0 tw:items-center tw:gap-1 tw:overflow-x-auto tw:border-b tw:border-slate-200 tw:bg-white tw:px-3 tw:py-2 tw:lg:sticky tw:lg:top-0 tw:lg:h-screen tw:lg:w-64 tw:lg:flex-col tw:lg:items-stretch tw:lg:gap-0 tw:lg:overflow-x-visible tw:lg:border-b-0 tw:lg:border-r tw:lg:px-4 tw:lg:py-5">
+      <aside class="sidebar tw:z-30 tw:flex tw:shrink-0 tw:items-center tw:gap-1 tw:overflow-x-auto tw:border-b tw:border-slate-200 tw:bg-white tw:px-3 tw:py-2 tw:lg:bg-gradient-to-b tw:lg:from-brand-50 tw:lg:via-slate-50 tw:lg:to-slate-100/80 tw:lg:sticky tw:lg:top-0 tw:lg:h-screen tw:lg:w-64 tw:lg:flex-col tw:lg:items-stretch tw:lg:gap-0 tw:lg:overflow-x-visible tw:lg:border-b-0 tw:lg:border-r tw:lg:px-4 tw:lg:py-5">
         <div class="tw:flex tw:shrink-0 tw:items-center tw:gap-3 tw:pr-3 tw:lg:mb-6 tw:lg:px-2 tw:lg:pr-0">
           <span class="tw:grid tw:size-9 tw:shrink-0 tw:place-items-center tw:rounded-xl tw:bg-gradient-to-br tw:from-brand-400 tw:to-brand-600 tw:text-white tw:shadow-sm tw:shadow-brand-600/30" aria-hidden="true">
             <svg class="tw:size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/></svg>
@@ -78,9 +78,9 @@
           </button>
         </nav>
 
-        <div class="user-menu-wrap tw:relative tw:ml-auto tw:shrink-0 tw:lg:ml-0 tw:lg:mt-4 tw:lg:border-t tw:lg:border-slate-100 tw:lg:pt-4">
+        <div class="user-menu-wrap tw:relative tw:ml-auto tw:shrink-0 tw:lg:ml-0 tw:lg:mt-4">
           <button id="usernameBtn" onclick="toggleUserMenu(event)" title="Account"
-            class="tw:flex tw:w-full tw:cursor-pointer tw:items-center tw:gap-2.5 tw:rounded-lg tw:border-0 tw:bg-transparent tw:px-2 tw:py-1.5 tw:text-left tw:text-sm tw:font-semibold tw:text-slate-700 tw:shadow-none tw:hover:bg-slate-100 tw:lg:px-2.5 tw:lg:py-2 tw:before:grid tw:before:size-8 tw:before:shrink-0 tw:before:place-items-center tw:before:rounded-full tw:before:bg-brand-100 tw:before:text-xs tw:before:font-bold tw:before:text-brand-700 tw:before:content-[attr(data-initial)]"></button>
+            class="tw:flex tw:w-full tw:cursor-pointer tw:items-center tw:gap-2.5 tw:rounded-lg tw:border-0 tw:bg-transparent tw:px-2 tw:py-1.5 tw:text-left tw:text-sm tw:font-semibold tw:text-slate-700 tw:shadow-none tw:hover:bg-slate-100 tw:lg:bg-white tw:lg:px-2.5 tw:lg:py-2 tw:lg:shadow-xs tw:lg:ring-1 tw:lg:ring-slate-200/80 tw:lg:hover:bg-white tw:before:grid tw:before:size-8 tw:before:shrink-0 tw:before:place-items-center tw:before:rounded-full tw:before:bg-gradient-to-br tw:before:from-brand-400 tw:before:to-brand-600 tw:before:text-xs tw:before:font-bold tw:before:text-white tw:before:content-[attr(data-initial)]"></button>
           <div class="user-menu tw:absolute tw:right-0 tw:top-full tw:z-50 tw:mt-1 tw:hidden tw:min-w-40 tw:flex-col tw:rounded-lg tw:border tw:border-slate-200 tw:bg-white tw:p-1 tw:shadow-lg tw:lg:top-auto tw:lg:bottom-full tw:lg:left-0 tw:lg:mb-1 tw:lg:mt-0 tw:[&.open]:flex" id="userMenu">
             <button type="button" onclick="closeUserMenu(); logout()"
               class="tw:flex tw:items-center tw:gap-2 tw:rounded-md tw:px-3 tw:py-2 tw:text-sm tw:font-medium tw:text-red-600 tw:hover:bg-red-50">
@@ -116,39 +116,23 @@
               </div>
               <div class="restart-status" id="restart-status" hidden></div>
 
-              <!-- Summary cards, filled by renderDeviceStats() -->
-              <div class="tw:mb-4 tw:grid tw:grid-cols-2 tw:gap-3 tw:xl:grid-cols-4" id="device-stats">
+              <!-- Summary strip, filled by renderDeviceStats() -->
+              <div class="tw:mb-4 tw:grid tw:grid-cols-2 tw:gap-2.5 tw:xl:grid-cols-4" id="device-stats">
                 <div class="stat-tile">
-                  <div class="tw:flex tw:items-center tw:justify-between">
-                    <span class="tw:text-[13px] tw:font-medium tw:text-slate-500">Total devices</span>
-                    <span class="stat-badge tw:bg-brand-50 tw:text-brand-600"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
-                  </div>
-                  <strong class="tw:mt-1 tw:block tw:text-2xl tw:font-bold tw:text-slate-900" id="stat-total">-</strong>
-                  <span class="tw:mt-0.5 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-groups">&nbsp;</span>
+                  <span class="stat-badge tw:bg-brand-50 tw:text-brand-600"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
+                  <span class="stat-text"><span class="stat-label">Total devices</span><span class="stat-line"><strong id="stat-total">-</strong><small id="stat-groups"></small></span></span>
                 </div>
                 <div class="stat-tile">
-                  <div class="tw:flex tw:items-center tw:justify-between">
-                    <span class="tw:text-[13px] tw:font-medium tw:text-slate-500">Backup success</span>
-                    <span class="stat-badge tw:bg-emerald-50 tw:text-emerald-600"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
-                  </div>
-                  <strong class="tw:mt-1 tw:block tw:text-2xl tw:font-bold tw:text-slate-900" id="stat-success">-</strong>
-                  <span class="tw:mt-0.5 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-success-rate">&nbsp;</span>
+                  <span class="stat-badge tw:bg-emerald-50 tw:text-emerald-600"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
+                  <span class="stat-text"><span class="stat-label">Backup success</span><span class="stat-line"><strong id="stat-success">-</strong><small id="stat-success-rate"></small></span></span>
                 </div>
                 <div class="stat-tile">
-                  <div class="tw:flex tw:items-center tw:justify-between">
-                    <span class="tw:text-[13px] tw:font-medium tw:text-slate-500">Needs attention</span>
-                    <span class="stat-badge tw:bg-rose-50 tw:text-rose-600"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></span>
-                  </div>
-                  <strong class="tw:mt-1 tw:block tw:text-2xl tw:font-bold tw:text-slate-900 tw:[&.is-alert]:text-rose-600" id="stat-problem">-</strong>
-                  <span class="tw:mt-0.5 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-problem-detail">&nbsp;</span>
+                  <span class="stat-badge tw:bg-rose-50 tw:text-rose-600"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg></span>
+                  <span class="stat-text"><span class="stat-label">Needs attention</span><span class="stat-line"><strong id="stat-problem" class="tw:[&.is-alert]:text-rose-600">-</strong><small id="stat-problem-detail"></small></span></span>
                 </div>
-                <button type="button" class="stat-tile tw:text-left tw:transition tw:hover:border-brand-200 tw:hover:shadow-md" onclick="switchTab('scheduler', {currentTarget: document.getElementById('tab-scheduler')})" title="Open backup schedule">
-                  <div class="tw:flex tw:items-center tw:justify-between">
-                    <span class="tw:text-[13px] tw:font-medium tw:text-slate-500">Auto backup</span>
-                    <span class="stat-badge tw:bg-amber-50 tw:text-amber-600"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span>
-                  </div>
-                  <strong class="tw:mt-1 tw:block tw:truncate tw:text-lg tw:leading-8 tw:font-bold tw:text-slate-900" id="scheduler-summary-display">-</strong>
-                  <span class="tw:mt-0.5 tw:block tw:truncate tw:text-xs tw:text-slate-400" id="stat-next-run">&nbsp;</span>
+                <button type="button" class="stat-tile tw:cursor-pointer tw:text-left tw:transition tw:hover:border-brand-200 tw:hover:shadow-sm" onclick="switchTab('scheduler', {currentTarget: document.getElementById('tab-scheduler')})" title="Open backup schedule">
+                  <span class="stat-badge tw:bg-amber-50 tw:text-amber-600"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span>
+                  <span class="stat-text"><span class="stat-label">Auto backup</span><span class="stat-line"><strong id="scheduler-summary-display" class="tw:text-sm!">-</strong><small id="stat-next-run"></small></span></span>
                 </button>
               </div>
 
@@ -1030,16 +1014,6 @@
 
             <!-- Config Manager -->
             <div id="config" class="tab-content">
-              <!-- Config sections: one horizontal tab bar instead of nested
-                   sidebar menus. Each section keeps its own header below. -->
-              <div class="tw:mb-5 tw:flex tw:gap-1 tw:overflow-x-auto tw:rounded-xl tw:border tw:border-slate-200 tw:bg-white tw:p-1 tw:shadow-xs" role="tablist" aria-label="Oxidized config sections">
-                <button type="button" class="cfg-tab active" data-cfg-tab="basic" onclick="switchConfigTab('basic')">Basic Info</button>
-                <button type="button" class="cfg-tab" data-cfg-tab="ssh" onclick="switchConfigTab('ssh')">SSH Settings</button>
-                <button type="button" class="cfg-tab" data-cfg-tab="output" onclick="switchConfigTab('output')">Output</button>
-                <button type="button" class="cfg-tab" data-cfg-tab="vars" onclick="switchConfigTab('vars')">Vars</button>
-                <button type="button" class="cfg-tab" data-cfg-tab="yaml" onclick="switchConfigTab('yaml')">YAML Editor</button>
-                <button type="button" class="cfg-tab" data-cfg-tab="versions" onclick="switchConfigTab('versions')">Version History</button>
-              </div>
 
               <!-- Basic Info Tab -->
               <div id="cfg-basic" class="config-tab-content active">
